@@ -185,7 +185,10 @@ customers' names, suppliers, balances.
   shape kept exactly (quoting, signs, spacing, `Value Date:` suffixes, `Card xx1234`) and the
   people, references and amounts replaced with invented ones. Say in the fixture which real file
   it was cut from, by file name only.
-- The repo is private. Treat it as if it were public anyway.
+- The repo is public (since 2026-12-11, so that GitHub builds the macOS app). It carries no
+  one's hosts, addresses, accounts or paths, and no figure, name or line from the owner's books:
+  those stay in `.dev/` and in `~/.config/reebooks/`. A reason or example in a tracked file is
+  written without the real amount.
 
 # Working rules
 

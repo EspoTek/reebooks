@@ -1,0 +1,124 @@
+{
+  "name": "@reebooks/desktop",
+  "productName": "reebooks",
+  "version": "0.1.0",
+  "private": true,
+  "description": "The reebooks desktop app: a window onto your own reebooks server.",
+  "author": "reebooks",
+  "homepage": "https://github.com/EspoTek/reebooks",
+  "type": "module",
+  "main": "src/main.js",
+  "scripts": {
+    "start": "electron .",
+    "icon": "electron scripts/render-icon.js",
+    "dist": "electron-builder --mac --win --linux",
+    "dist:mac": "electron-builder --mac",
+    "dist:win": "electron-builder --win",
+    "dist:linux": "electron-builder --linux"
+  },
+  "devDependencies": {
+    "electron": "45.5.0",
+    "electron-builder": "^26.18.0"
+  },
+  "build": {
+    "appId": "app.reebooks.desktop",
+    "productName": "reebooks",
+    "copyright": "reebooks",
+    "directories": {
+      "output": "out",
+      "buildResources": "build"
+    },
+    "files": [
+      "src/**/*",
+      "package.json"
+    ],
+    "asar": true,
+    "publish": {
+      "provider": "custom"
+    },
+    "mac": {
+      "category": "public.app-category.finance",
+      "icon": "build/icon-mac.png",
+      "artifactName": "reebooks-macos-${arch}.${ext}",
+      "hardenedRuntime": true,
+      "entitlements": "build/entitlements.mac.plist",
+      "entitlementsInherit": "build/entitlements.mac.plist",
+      "target": [
+        {
+          "target": "dmg",
+          "arch": [
+            "arm64",
+            "x64"
+          ]
+        },
+        {
+          "target": "zip",
+          "arch": [
+            "arm64",
+            "x64"
+          ]
+        }
+      ]
+    },
+    "dmg": {
+      "title": "reebooks",
+      "writeUpdateInfo": false
+    },
+    "win": {
+      "icon": "build/icon.png",
+      "artifactName": "reebooks-windows-${arch}.${ext}",
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        },
+        {
+          "target": "zip",
+          "arch": [
+            "x64"
+          ]
+        }
+      ]
+    },
+    "nsis": {
+      "oneClick": true,
+      "perMachine": false,
+      "shortcutName": "reebooks",
+      "artifactName": "reebooks-windows-${arch}-setup.${ext}"
+    },
+    "linux": {
+      "icon": "build/icon.png",
+      "category": "Office;Finance",
+      "executableName": "reebooks",
+      "maintainer": "reebooks",
+      "synopsis": "Bookkeeping for ADHD brains",
+      "target": [
+        {
+          "target": "AppImage",
+          "arch": [
+            "x64"
+          ]
+        },
+        {
+          "target": "deb",
+          "arch": [
+            "x64"
+          ]
+        }
+      ]
+    },
+    "appImage": {
+      "artifactName": "reebooks-linux-x86_64.${ext}"
+    },
+    "deb": {
+      "packageName": "reebooks",
+      "artifactName": "reebooks-linux-${arch}.${ext}"
+    }
+  },
+  "dependencies": {
+    "electron-updater": "6.8.11",
+    "js-yaml": "4.3.2"
+  }
+}

@@ -1,0 +1,20 @@
+# <domain>/reebooks/ - static files for the reebooks desktop app's updater (desktop/src/updater.js).
+# Rendered by install.sh (beside this file) into /etc/nginx/<domain>.d/reebooks.conf, which the domain's vhost
+# includes inside its server block. That vhost is not reebooks'; it should also send Cache-Control: no-store.
+#
+# Every request needs an X-Api-Key header: the read key (baked into master builds) may GET and HEAD, the upload
+# key (a CI secret) may PUT. Anything else is a 401. The keys only keep the builds private: what makes an update
+# safe to run is the signed manifest, which this server cannot forge.
+location /reebooks/ {
+    set $reebooks_auth "$request_method:$http_x_api_key";
+    set $reebooks_ok 0;
+    if ($reebooks_auth = "GET:@READ_KEY@") { set $reebooks_ok 1; }
+    if ($reebooks_auth = "HEAD:@READ_KEY@") { set $reebooks_ok 1; }
+    if ($reebooks_auth = "PUT:@UPLOAD_KEY@") { set $reebooks_ok 1; }
+    if ($reebooks_ok = 0) { return 401; }
+    root /var/www/updates;
+    dav_methods PUT;
+    dav_access user:rw group:r all:r;
+    create_full_put_path on;     # each build goes in a folder of its own, <version>/
+    client_max_body_size 100m;   # Cloudflare's proxied upload cap: CI uploads in parts under it, and join.sh joins them
+}

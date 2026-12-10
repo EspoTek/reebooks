@@ -17,7 +17,9 @@ they are doing right now.**
   totals per quarter, and undo and redo for every sorting step.
 - An export your accountant loads into Xero (a precoded bank statement CSV).
 
-reebooks is a self-hosted server and the web app it serves. All amounts are whole cents.
+reebooks is a self-hosted server plus apps. The server holds your bank accounts and all your
+sorting, and serves the web app. The web app and the desktop apps (macOS, Windows, Linux) all
+connect to it, so sorting done on one machine shows on every other one. All amounts are whole cents.
 
 ## Layout
 
@@ -27,7 +29,9 @@ reebooks is a self-hosted server and the web app it serves. All amounts are whol
 | `server/src/books/` | The bookkeeping core as pure functions: money and GST, the CommBank CSV reader, the Xero chart and ledger readers, the Xero statement writer. |
 | `web/` | The web app (reemail's "Ink" design). Plain HTML, CSS and JS served by the server. |
 | `virtual-bank/` | A pretend bank that serves Up's API from a script of transactions, for tests and demos. |
+| `desktop/` | Electron apps for macOS, Windows and Linux. See [`desktop/README.md`](desktop/README.md). |
 | `deploy/` | Deploys the server to a Linux box over SSH, behind its Cloudflare tunnel. |
+| `packaging/update-server/`, `tools/` | The desktop apps' update server and the one-off setup for it and for macOS signing. See [`desktop/README.md`](desktop/README.md). |
 
 ## Run the server locally
 

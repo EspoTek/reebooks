@@ -13,6 +13,7 @@ import { bankAccountRoutes } from '../api/bank-accounts.ts';
 import { importRoutes } from '../api/imports.ts';
 import { exportRoutes } from '../api/exports.ts';
 import { attachmentRoutes, MAX_FILE_BYTES } from '../api/attachments.ts';
+import { compatRoutes } from '../api/compat.ts';
 import { FormatError } from '../books/money.ts';
 import { StatementError } from '../books/commbank.ts';
 import { HttpError } from './errors.ts';
@@ -71,6 +72,7 @@ export async function buildApp(ctx: Ctx, logger: FastifyServerOptions['logger'])
     importRoutes(api, ctx);
     exportRoutes(api, ctx);
     attachmentRoutes(api, ctx);
+    compatRoutes(api, ctx);
     api.get('/api/openapi.json', { config: { auth: 'public' }, schema: { hide: true } }, async () => app.swagger());
   });
 

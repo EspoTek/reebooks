@@ -2,7 +2,7 @@
   "name": "reebooks",
   "private": true,
   "description": "Bookkeeping for ADHD brains: bank transactions sorted into coloured buckets, exported for the accountant's Xero.",
-  "workspaces": ["server"],
+  "workspaces": ["server", "desktop"],
   "engines": { "node": ">=26" },
   "scripts": {
     "dev": "npm run dev --workspace server",

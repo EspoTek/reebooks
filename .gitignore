@@ -10,3 +10,7 @@ node_modules/
 
 # Build output
 dist/
+desktop/out/
+
+# Written by CI for master builds: the commit and the update server's read key (desktop/src/updater.js).
+desktop/src/build-info.json

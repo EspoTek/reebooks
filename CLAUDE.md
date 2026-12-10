@@ -94,11 +94,27 @@ Decisions from the owner's interview (2026-12-10):
 | `virtual-bank/` | A pretend bank that serves Up's API from a script of transactions, for tests and demos. |
 | `web/` | The web app: reemail's Ink design. Plain HTML, CSS and JS served by the server, no build step. |
 | `deploy/` | Deploys the server to a Linux box over SSH (`deploy.sh`), with its systemd unit and the nightly database copy. Same shape as `~/git/reemail/deploy`. |
+| `desktop/` | Electron apps for macOS, Windows and Linux, each a window onto the owner's own server, with their self-updater. Same shape as `~/git/reemail/desktop`; see `desktop/README.md`. |
+| `.github/workflows/build.yml` | CI that builds, signs and releases the desktop apps and publishes master builds to the update server. |
+| `packaging/update-server/` | The update server's half of the updater: its nginx snippet, and the script and units that join the parts CI uploads. Installed by `tools/setup_update_server.sh`. |
+| `tools/` | One-off setup run from the owner's Mac: the update server (`setup_update_server.sh`), macOS signing secrets (`setup_macos_signing.sh`), and the disk images' notarisation, which CI runs (`notarize_dmg.sh`). |
 | `.dev/` | Local data, gitignored. `.dev/real/` holds the owner's real bank and ledger files. |
 
 Follow reemail for everything structural: every setting required with no defaults
 (`server/src/config.ts`), sorting changes recorded as undoable steps (`state/step.ts`,
 `state/history.ts`), live updates over one SSE stream, `index.html` versioning in `http/web.ts`.
+
+# The desktop contract level
+
+`desktop/src/compat.json` holds one number that both the server (`GET /api/compat`) and the
+desktop apps are built with. A desktop app opens a server only when the two match, and otherwise
+refuses and says which side to update (an older app offers its update). **Bump it on any change
+that breaks a desktop app already out there, or that a desktop app needs a newer server for**, and
+add a line below in the same commit. A server without `/api/compat` counts as level 0.
+
+| Level | Date | What broke |
+| --- | --- | --- |
+| 1 | 2026-12-11 | First level: `GET /api/compat` exists. |
 
 # Money
 

@@ -31,7 +31,8 @@ if [ ! -s "$SIGNING_KEY" ]; then
     ( umask 077; openssl genpkey -algorithm ed25519 -out "$SIGNING_KEY" )
     echo "  generated $SIGNING_KEY - back it up"
 fi
-public=$(openssl pkey -in "$SIGNING_KEY" -pubout -outform DER | tail -c 32 | xxd -p -c 64)
+# od, not xxd: this runs from Linux as well as from a Mac, and xxd is not always installed.
+public=$(openssl pkey -in "$SIGNING_KEY" -pubout -outform DER | tail -c 32 | od -An -tx1 | tr -d ' \n')
 if ! grep -q "'$public'" "$here/desktop/src/updater.js"; then
     echo "PUBLIC_KEY_HEX in desktop/src/updater.js is not the public half of $SIGNING_KEY" >&2
     echo "($public). Builds out there verify against the committed one; restore the matching" >&2

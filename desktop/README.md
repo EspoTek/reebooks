@@ -64,7 +64,10 @@ add `-- -c.mac.identity=- -c.mac.hardenedRuntime=false` for an ad-hoc signed bui
 
 The app icon is the web app's tab icon, `web/favicon.svg`. After changing that file, run
 `npm run icon` to redraw `build/icon.png` (Windows and Linux) and `build/icon-mac.png` (the same
-artwork on Apple's icon grid, so it sits at the right size in the Dock), then look at both.
+artwork on Apple's icon grid, so it sits at the right size in the Dock), then look at both. The script draws in a 1024 px window, so on a
+screen shorter than that the images come out clipped: check their size, and there draw the same page with
+headless Chromium (`--screenshot --window-size=1024,1024 --default-background-color=00000000`) as was done
+for the first icons on 2026-12-11.
 
 ## CI, signing and updates
 

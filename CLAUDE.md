@@ -76,6 +76,15 @@ Decisions from the owner's interview (2026-12-10):
 - **One sign-in**, set up like reemail (owner claim link, password, sessions).
 - **Extras in the first version:** a note on a transaction; a "Not sure" pile with the owner's
   question; any number of files of any kind attached to a transaction; GST totals per quarter.
+- **Search (`s`) finds, and never ranks** (the owner asked for it, 2026-12-11). Every word typed
+  must be in a line's bank description, note, Not sure question, or its account's code or name;
+  a word shaped like an amount matches exact cents only (`131.85` either way, `-131.85` money
+  out, `+131.85` money in). Results are every matching line in any state and any bank account,
+  newest first, at most 100 with a line saying so when more match. No suggestions, recent
+  searches, relevance order, filters or totals: see HARD RULE 1 and `.dev/design/search.md`.
+- **Two-step sign-in and Settings are reemail's**, ported unchanged (2026-12-11): an
+  authenticator-app code at sign-in, ten one-time recovery codes, and a Settings screen (`,`
+  from the bank accounts panel) for the name, sign-in email, password and two-step.
 - **Xero's history is brought in as it was coded** (the accountant's ledger report), as read-only
   history. The owner's own sorting starts the day after it ends.
 - **Bank feed:** the owner is thinking of moving to Up. The feed client speaks Up's public API,

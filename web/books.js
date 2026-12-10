@@ -263,14 +263,52 @@
       openStream();
     });
   }
-  BK.signIn = function (email, password) {
-    return api('POST', '/api/auth/login', { email: email, password: password }).then(begin);
+  /**
+   * Sign in. Resolves 'code' when the login has two-step sign-in on and no code was given (sign in again with one),
+   * otherwise as BK.start does.
+   */
+  BK.signIn = function (email, password, code) {
+    var body = { email: email, password: password };
+    if (code !== undefined) body.code = code;
+    return api('POST', '/api/auth/login', body).then(function (res) {
+      return res.needsCode === true ? 'code' : begin();
+    });
   };
   BK.createOwner = function (claim, name, email, password) {
     return api('POST', '/api/auth/owner', { claim: claim, name: name, email: email, password: password }).then(begin);
   };
   BK.signOut = function () {
     return api('POST', '/api/auth/logout').then(reset);
+  };
+  /** Change the login's password. Every other sign-in of this login ends; this one stays. Resolves { signedOut }. */
+  BK.changePassword = function (current, next) {
+    return api('POST', '/api/auth/password', { currentPassword: current, newPassword: next });
+  };
+  /** Change the login's name and sign-in email. Resolves the user as it is now. */
+  BK.changeProfile = function (current, name, email) {
+    return api('PATCH', '/api/auth/me', { currentPassword: current, name: name, email: email }).then(function (user) {
+      S.user = user;
+      emit({ type: 'change' });
+      return user;
+    });
+  };
+  /** A new secret for an authenticator app, not stored until BK.twoStepOn: { secret, uri }. */
+  BK.twoStepSecret = function () { return api('POST', '/api/auth/two-step/secret'); };
+  /** Turn two-step sign-in on. Resolves the recovery codes, which are never given out again. */
+  BK.twoStepOn = function (current, secret, code) {
+    return api('POST', '/api/auth/two-step', { currentPassword: current, secret: secret, code: code }).then(function (res) {
+      S.user = Object.assign({}, S.user, { twoStep: { recoveryCodesLeft: res.recoveryCodes.length } });
+      emit({ type: 'change' });
+      return res.recoveryCodes;
+    });
+  };
+  /** Turn two-step sign-in off with the password and an app or recovery code. */
+  BK.twoStepOff = function (current, code) {
+    return api('DELETE', '/api/auth/two-step', { currentPassword: current, code: code }).then(function (user) {
+      S.user = user;
+      emit({ type: 'change' });
+      return user;
+    });
   };
 
   // ───────────────────────── selectors ─────────────────────────

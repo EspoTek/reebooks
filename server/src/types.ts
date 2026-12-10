@@ -19,10 +19,35 @@ export interface User {
   id: string;
   email: string;
   name: string;
+  /**
+   * null when signing in asks only for the password; otherwise it also asks for a code from an authenticator app, and
+   * recoveryCodesLeft is how many of the one-time recovery codes are not used yet.
+   */
+  twoStep: { recoveryCodesLeft: number } | null;
 }
 
 /** GET /api/auth/me: the signed-in owner, or { needsOwner: true } while the server has no owner yet (open the claim link). */
 export type Me = User | { needsOwner: true };
+
+/**
+ * POST /api/auth/login: the owner, signed in; or, when the password is right and two-step sign-in is on but no code was
+ * sent, { needsCode: true } with nothing signed in (send the email and password again with the code).
+ */
+export type LoginResult = User | { needsCode: true };
+
+/** POST /api/auth/two-step/secret: a new secret for an authenticator app. Nothing is stored until it is confirmed. */
+export interface TwoStepSecret {
+  /** The secret, base32, for typing into the app by hand. */
+  secret: string;
+  /** The otpauth:// address to show as a QR code. */
+  uri: string;
+}
+
+/** POST /api/auth/two-step: two-step sign-in is on. */
+export interface TwoStepOn {
+  /** The one-time recovery codes. This is the only time they are given out. */
+  recoveryCodes: string[];
+}
 
 // ───────────── the books ─────────────
 

@@ -1,7 +1,8 @@
-// Secrets: feed tokens (reversible, AES-256-GCM), the owner's password (scrypt) and session and claim tokens (SHA-256).
+// Secrets: feed tokens and the two-step sign-in secret (reversible, AES-256-GCM), the owner's password (scrypt), and
+// session and claim tokens and recovery codes (SHA-256).
 import { createCipheriv, createDecipheriv, createHash, randomBytes, scryptSync, timingSafeEqual } from 'node:crypto';
 
-/** Encrypt a bank feed token for storage. Output: base64(iv | tag | ciphertext). */
+/** Encrypt a bank feed token or a two-step sign-in secret for storage. Output: base64(iv | tag | ciphertext). */
 export function encryptSecret(key: Buffer, plain: string): string {
   const iv = randomBytes(12);
   const cipher = createCipheriv('aes-256-gcm', key, iv);

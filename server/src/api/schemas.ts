@@ -31,11 +31,19 @@ export const OwnerBody = z.strictObject({
   email: z.email().max(320),
   password: z.string().min(8).max(1024),
 });
+const Code = z.string().min(1).max(40).describe('A 6-digit code from the authenticator app, or one of the recovery codes (each works once).');
 export const LoginBody = z.strictObject({
   email: z.string().min(1).max(320),
   password: z.string().min(1).max(1024),
+  code: Code.optional().describe('Only for a login with two-step sign-in on: send the email and password again with the code, after the first answer asked for one.'),
 });
 const CurrentPassword = z.string().min(1).max(1024).describe('The password the owner signs in with now: every change to the login asks for it.');
+export const TwoStepOnBody = z.strictObject({
+  currentPassword: CurrentPassword,
+  secret: z.string().min(1).max(64).describe('The secret from POST /api/auth/two-step/secret, as it came.'),
+  code: z.string().min(1).max(40).describe('A 6-digit code the app shows for that secret now.'),
+});
+export const TwoStepOffBody = z.strictObject({ currentPassword: CurrentPassword, code: Code });
 export const PasswordBody = z.strictObject({ currentPassword: CurrentPassword, newPassword: z.string().min(8).max(1024) });
 export const ProfileBody = z.strictObject({
   currentPassword: CurrentPassword,

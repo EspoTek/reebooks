@@ -458,7 +458,7 @@
     }
     function sep() { gap = true; }
     var api = { add: add, sep: sep };
-    if (!BK.ready() || ['boot', 'signin', 'owner'].indexOf(cur().name) !== -1) {
+    if (!BK.ready() || ['boot', 'signin', 'signcode', 'owner'].indexOf(cur().name) !== -1) {
       (keys[cur().name] || function () {})(api, cur());
       return { items: items };
     }
@@ -560,7 +560,7 @@
     drawHueFilters();
     snapFields();
     var scr = cur();
-    if (BK.ready() && ['boot', 'signin', 'owner'].indexOf(scr.name) === -1) checkScreen();
+    if (BK.ready() && ['boot', 'signin', 'signcode', 'owner'].indexOf(scr.name) === -1) checkScreen();
     scr = cur();
     var html = views[scr.name](scr);
     app.innerHTML = html;
@@ -648,7 +648,7 @@
     return '<label><span class="lbl">' + esc(label) + '</span>' +
       '<input class="fld' + (o.sm ? ' sm' : '') + '" id="f-' + name + '" type="' + (o.type || 'text') + '" autocomplete="' + (o.ac || 'off') + '"' +
       (o.mode ? ' inputmode="' + o.mode + '"' : '') + (o.ph ? ' placeholder="' + esc(o.ph) + '"' : '') + (o.max ? ' maxlength="' + o.max + '"' : '') +
-      ' spellcheck="false"' + (o.disabled ? ' disabled' : '') + '></label>';
+      (o.nocaps ? ' autocapitalize="off"' : '') + ' spellcheck="false"' + (o.disabled ? ' disabled' : '') + '></label>';
   }
 
   // ───────── lists: as many rows as fit, one page at a time ─────────
@@ -733,7 +733,7 @@
   function toggleSide(on) { V.side = on === undefined ? !V.side : on; render(); }
   acts.side = function () { toggleSide(); };
   function renderSide() {
-    if (!BK.ready() || ['boot', 'signin', 'owner'].indexOf(cur().name) !== -1) { side.innerHTML = ''; side.classList.remove('open'); document.body.classList.remove('side'); return; }
+    if (!BK.ready() || ['boot', 'signin', 'signcode', 'owner'].indexOf(cur().name) !== -1) { side.innerHTML = ''; side.classList.remove('open'); document.body.classList.remove('side'); return; }
     var list = BK.accounts(), a = BK.account();
     side.innerHTML = '<div class="t lbl">bank accounts</div>' + list.slice(0, 9).map(function (x, i) {
       return '<button class="ac' + (a && x.id === a.id ? ' on' : '') + '" data-act="acct" data-arg="' + esc(x.id) + '"><b>' + (i + 1) + '</b>' +
@@ -743,6 +743,7 @@
       '<button class="ac" data-act="side-manage"><b>m</b><span class="l">Manage bank accounts</span></button>' +
       '<button class="ac" data-act="side-chart"><b>c</b><span class="l">Chart of accounts</span></button>' +
       '<button class="ac" data-act="side-history"><b>h</b><span class="l">Your accountant\'s history</span></button>' +
+      '<button class="ac" data-act="side-settings"><b>,</b><span class="l">Settings</span></button>' +
       '<button class="ac" data-act="signout"><b>q</b><span class="l">Sign out</span></button>';
     side.classList.toggle('open', V.side);
     document.body.classList.toggle('side', V.side);
@@ -769,6 +770,7 @@
     add('m', 'manage accounts', acts['side-manage'], { pri: 2 });
     add('c', 'chart', acts['side-chart'], { pri: 3 });
     add('h', 'history', acts['side-history'], { pri: 3 });
+    add(',', 'settings', openSettings, { pri: 4 });
     add('q', 'sign out', signOut, { pri: 4 });
     api.sep();
     add('esc', 'close', function () { toggleSide(false); }, { keys: ['Escape', 'a'] });
@@ -790,7 +792,7 @@
       ['filed by rules', [['enter', 'open'], ['u', 'pull it back out'], ['k', 'mark all checked']]],
       ['not sure', [['enter', 'open'], ['m', 'move to an account'], ['q', 'edit the question'], ['u', 'back to unsorted']]],
       ['export and gst', [['[  ]', 'earlier, later'], ['p', 'custom dates (export)'], ['enter', 'export'], ['1  2', 'download a file'], ['c', 'copy the note for an email']]],
-      ['bank accounts panel', [['1 2 …', 'switch account'], ['i', 'import a CommBank CSV'], ['m', 'manage bank accounts'], ['c', 'chart of accounts'], ['h', 'your accountant\'s history'], ['q', 'sign out']]]
+      ['bank accounts panel', [['1 2 …', 'switch account'], ['i', 'import a CommBank CSV'], ['m', 'manage bank accounts'], ['c', 'chart of accounts'], ['h', 'your accountant\'s history'], [',', 'settings'], ['q', 'sign out']]]
     ];
     return '<div class="help"><div class="hw"><div class="htop"><h2>Keys</h2><span>The bottom line always shows what works right now.</span></div>' +
       '<div class="hpg" id="hpg"><div class="hflow" id="hflow">' + secs.map(function (s) {
@@ -1113,7 +1115,10 @@
     if (!s.values.email.trim()) { focusField(s, 'f-email'); render(); return; }
     if (!s.values.password) { focusField(s, 'f-password'); render(); return; }
     s.busy = true; s.err = null; render();
-    BK.signIn(s.values.email.trim(), s.values.password).then(arrived, function (err) {
+    BK.signIn(s.values.email.trim(), s.values.password).then(function (state) {
+      if (state === 'code') { V.stack = [signcodeScreen(s.values.email.trim(), s.values.password)]; render(); return; }
+      arrived(state);
+    }, function (err) {
       s.busy = false;
       s.err = err.status === 401 ? 'Email or password did not match. Check both and try again.'
         : err.status === 429 ? 'Sign-in is paused for a minute after too many attempts.' : err.message;
@@ -1148,6 +1153,383 @@
     V.side = false;
     BK.signOut().then(function () { D = {}; V.stack = [signinScreen('You have been signed out.')]; render(); }, showErr);
   }
+
+  // ── signing in with two-step sign-in on: the email and password again, with a code ──
+  function signcodeScreen(email, password) {
+    return { name: 'signcode', values: { otp: '' }, focus: 'f-otp', err: null, busy: false, recovery: false, email: email, password: password };
+  }
+  views.signcode = function (s) {
+    return '<section class="form g"><p class="say">' + (s.recovery ? 'Use a recovery code' : 'Two-step sign-in') + '</p>' +
+      '<p class="go">' + (s.recovery ? 'Enter one of the recovery codes you saved when you turned on two-step sign-in.'
+        : 'Enter the 6-digit code from your authenticator app.') + '</p>' +
+      codeFieldHtml(s.recovery) + '<p class="tip' + (s.err ? ' ink' : '') + '" data-err>' + esc(s.err || '') + '</p>' +
+      '<div class="bts">' + btnHtml('sc-submit', s.busy ? 'Signing in' : 'Sign in', s.busy) + codeSwitchHtml(s) + '</div></section>';
+  };
+  fieldKeys.signcode = function (k, t, s) {
+    if (k === 'Escape') { signcodeEscape(); return true; }
+    if (k !== 'Enter') return false;
+    doSignCode();
+    return true;
+  };
+  keys.signcode = function (api) {
+    api.add('enter', 'sign in', doSignCode);
+    api.add('esc', 'back', signcodeEscape);
+  };
+  function doSignCode() {
+    var s = cur();
+    if (s.busy) return;
+    if (!s.values.otp.trim()) { focusField(s, 'f-otp'); render(); return; }
+    s.busy = true; s.err = null; render();
+    var typed = s.values.otp, recovery = s.recovery || !/^\d{6}$/.test(typed.replace(/[\s-]/g, ''));
+    BK.signIn(s.email, s.password, typed).then(function (state) {
+      arrived(state);
+      var ts = BK.user().twoStep;
+      // A number only when it is time to act on it: after a recovery code, with two or fewer left.
+      if (recovery && ts !== null && ts.recoveryCodesLeft <= 2) go({ name: 'tslow' });
+    }, function (err) {
+      s.busy = false;
+      s.err = err.status === 429 ? 'Sign-in is paused for a minute after too many attempts.' : err.message;
+      s.values.otp = ''; focusField(s, 'f-otp');
+      render();
+    });
+  }
+  function signcodeEscape() {
+    var s = cur();
+    if (s.busy) return;
+    if (s.recovery) { switchCodeKind(); return; }
+    var back = signinScreen(null);
+    back.values.email = s.email;
+    focusField(back, 'f-password');
+    V.stack = [back];
+    render();
+  }
+  acts['sc-submit'] = doSignCode;
+  /** Between the app's 6-digit code and a recovery code, on sign-in's second step and when turning two-step sign-in off. */
+  function switchCodeKind() {
+    var s = cur();
+    if (s.busy) return;
+    s.recovery = !s.recovery; s.values.otp = ''; s.err = null;
+    focusField(s, 'f-otp');
+    render();
+  }
+  acts['code-switch'] = switchCodeKind;
+  /** A code field for the app's 6-digit code or, switched, a recovery code (a full keyboard on phones). */
+  function codeFieldHtml(recovery) {
+    return recovery ? fieldHtml('otp', 'recovery code', { nocaps: true })
+      : fieldHtml('otp', '6-digit code', { mode: 'numeric', ac: 'one-time-code' });
+  }
+  function codeSwitchHtml(s) {
+    return '<button class="mact" data-act="code-switch">' + (s.recovery ? 'Use authenticator app' : 'Use a recovery code') + '</button>';
+  }
+
+  // ═════════ settings: the login itself ═════════
+  function openSettings() { V.side = false; go({ name: 'settings' }); }
+  acts['side-settings'] = openSettings;
+  views.settings = function () {
+    var u = BK.user();
+    return '<section class="end"><p class="say">Settings</p>' +
+      '<p class="go">Signed in as ' + esc(u.name) + ', ' + esc(u.email) + '.</p><div class="opts">' +
+      optHtml('p', 'set-password', 'Change password', 'Signs out every other browser and desktop app.') +
+      optHtml('e', 'set-profile', 'Name and sign-in email', 'Change the name or email you use to sign in.') +
+      optHtml('t', 'set-twostep', 'Two-step sign-in · ' + (u.twoStep ? 'on' : 'off'), twoStepNote(u.twoStep)) + '</div></section>';
+  };
+  keys.settings = function (api) {
+    api.add('p', 'password', openPasswordForm);
+    api.add('e', 'name and email', openProfileForm, { pri: 2 });
+    api.add('t', 'two-step', openTwoStep);
+    api.sep();
+    api.add('esc', 'back', back);
+  };
+  /** A form on the settings screens: its fields' values, where the caret is, and the sentence of a refusal. */
+  function loginForm(name, values) { return { name: name, values: values, focus: 'f-' + Object.keys(values)[0], err: null, busy: false }; }
+  function openPasswordForm() { go(loginForm('password', { current: '', next: '', again: '' })); }
+  function openProfileForm() { var u = BK.user(); go(loginForm('profile', { name: u.name, email: u.email, current: '' })); }
+  acts['set-password'] = openPasswordForm;
+  acts['set-profile'] = openProfileForm;
+  /** The tip under a form: the refusal, in ink, or nothing. */
+  function tipHtml(s) { return '<p class="tip' + (s.err ? ' ink' : '') + '" data-err>' + esc(s.err || '') + '</p>'; }
+  views.password = function (s) {
+    return '<section class="form g"><p class="say">Change password</p>' +
+      '<p class="go">Other browsers and desktop apps will be signed out and will need the new password, while this one stays signed in.</p>' +
+      fieldHtml('current', 'current password', { type: 'password', ac: 'current-password' }) +
+      fieldHtml('next', 'new password, at least 8 characters', { type: 'password', ac: 'new-password' }) +
+      fieldHtml('again', 'new password again', { type: 'password', ac: 'new-password' }) +
+      tipHtml(s) + '<div class="bts">' + btnHtml('pw-submit', s.busy ? 'Changing' : 'Change password', s.busy) + '</div></section>';
+  };
+  views.profile = function (s) {
+    return '<section class="form g"><p class="say">Name and sign-in email</p>' +
+      '<p class="go">This is your reebooks login, not the name of your business or of a bank account.</p>' +
+      fieldHtml('name', 'name', { ac: 'name' }) +
+      fieldHtml('email', 'sign-in email', { mode: 'email', ac: 'username' }) +
+      fieldHtml('current', 'current password', { type: 'password', ac: 'current-password' }) +
+      tipHtml(s) + '<div class="bts">' + btnHtml('pf-submit', s.busy ? 'Saving' : 'Save', s.busy) + '</div></section>';
+  };
+  /** Enter moves on to the next field and submits from the last; esc goes back, but not while the form is on its way. */
+  function settingsFieldKeys(order, submit) {
+    return function (k, t, s) {
+      if (k === 'Escape') { if (!s.busy) back(); return true; }
+      if (k !== 'Enter') return false;
+      if (s.busy) return true;
+      return formNext(s, t, order(s), submit);
+    };
+  }
+  /** The legend of a settings form: what enter does in the field with the caret, and esc. */
+  function settingsFormKeys(order, last, submit) {
+    return function (api, s) {
+      var f = (s.focus || '').slice(2), o = order(s);
+      api.add('enter', o.indexOf(f) === o.length - 1 ? last : 'next', submit);
+      api.add('esc', 'back', function () { if (!s.busy) back(); });
+    };
+  }
+  function pwOrder() { return ['current', 'next', 'again']; }
+  function pfOrder() { return ['name', 'email', 'current']; }
+  fieldKeys.password = settingsFieldKeys(pwOrder, changePassword);
+  fieldKeys.profile = settingsFieldKeys(pfOrder, saveProfile);
+  keys.password = settingsFormKeys(pwOrder, 'change password', changePassword);
+  keys.profile = settingsFormKeys(pfOrder, 'save', saveProfile);
+  /** Every field filled, or the caret goes to the first empty one. */
+  function filled(s, order) {
+    for (var i = 0; i < order.length; i++) {
+      if (!s.values[order[i]].trim()) { focusField(s, 'f-' + order[i]); render(); return false; }
+    }
+    return true;
+  }
+  /** A refused change: the wrong current password clears that field; anything else is the server's own sentence. */
+  function loginFormFailed(s, err) {
+    s.busy = false;
+    if (err.status === 403) { s.err = 'That is not your current password.'; s.values.current = ''; focusField(s, 'f-current'); }
+    else if (err.status === 400 && s.name === 'profile') { s.err = 'That email address does not look right.'; focusField(s, 'f-email'); }
+    else s.err = err.message;
+    render();
+  }
+  function changePassword() {
+    var s = cur();
+    if (s.busy || !filled(s, pwOrder())) return;
+    if (s.values.next.length < 8) {
+      s.err = 'The new password needs at least 8 characters.'; focusField(s, 'f-next'); render(); return;
+    }
+    if (s.values.next !== s.values.again) {
+      s.err = 'The two new passwords do not match, so try typing the second one again.'; s.values.again = ''; focusField(s, 'f-again'); render(); return;
+    }
+    s.busy = true; s.err = null; render();
+    BK.changePassword(s.values.current, s.values.next).then(function (r) {
+      swap({ name: 'pwchanged', signedOut: r.signedOut });
+    }, function (err) { loginFormFailed(s, err); });
+  }
+  function saveProfile() {
+    var s = cur();
+    if (s.busy || !filled(s, pfOrder())) return;
+    s.busy = true; s.err = null; render();
+    BK.changeProfile(s.values.current, s.values.name.trim(), s.values.email.trim()).then(function () {
+      swap({ name: 'saved' });
+    }, function (err) { loginFormFailed(s, err); });
+  }
+  acts['pw-submit'] = changePassword;
+  acts['pf-submit'] = saveProfile;
+  views.pwchanged = function (s) {
+    var n = s.signedOut;
+    return endHtml('Password changed.', [n === 0 ? 'No other browsers or apps were signed out.'
+      : n === 1 ? 'One other browser or app was signed out.' : n + ' other browsers or apps were signed out.'], 'enter');
+  };
+  views.saved = function () { return endHtml('Saved.', [], 'enter'); };
+  function homeKeys(api) { api.add('enter', 'home', goHome, { keys: ['Enter', 'Escape'] }); }
+  keys.pwchanged = homeKeys;
+  keys.saved = homeKeys;
+
+  // ── settings: two-step sign-in ──
+  /** Settings' line under Two-step sign-in: a number only once it is time to get fresh recovery codes. */
+  function twoStepNote(ts) {
+    if (ts === null) return 'Ask for a code from an authenticator app when you sign in.';
+    var n = ts.recoveryCodesLeft;
+    return n > 2 ? 'Turn off the code from your authenticator app.'
+      : n === 2 ? 'You have two recovery codes left before you need a fresh set.'
+      : n === 1 ? 'You have one recovery code left before you need a fresh set.'
+      : 'You have no recovery codes left and need a fresh set.';
+  }
+  /** The QR code an authenticator app scans: dark squares on white with the standard four-square margin, as an SVG. */
+  function qrHtml(text) {
+    var qr = qrcode(0, 'M');
+    qr.addData(text);
+    qr.make();
+    var n = qr.getModuleCount(), m = 4, size = n + 2 * m, d = '';
+    for (var r = 0; r < n; r++) for (var c = 0; c < n; c++) if (qr.isDark(r, c)) d += 'M' + (c + m) + ' ' + (r + m) + 'h1v1h-1z';
+    return '<div class="qr"><svg viewBox="0 0 ' + size + ' ' + size + '" shape-rendering="crispEdges" role="img" aria-label="QR code for your authenticator app">' +
+      '<rect width="' + size + '" height="' + size + '" fill="#fff"/><path d="' + d + '" fill="#000"/></svg></div>';
+  }
+  function openTwoStep() {
+    if (BK.user().twoStep !== null) {
+      var f = loginForm('tsoff', { current: '', otp: '' });
+      f.recovery = false;
+      go(f);
+      return;
+    }
+    var s = { name: 'tssetup', secret: null, uri: null, err: null, showKey: false, copied: false, copyErr: null };
+    go(s);
+    twoStepSecret(s);
+  }
+  acts['set-twostep'] = openTwoStep;
+  function twoStepSecret(s) {
+    s.err = null; render();
+    BK.twoStepSecret().then(function (r) {
+      s.secret = r.secret; s.uri = r.uri;
+      if (cur() === s) render();
+    }, function (err) {
+      s.err = err.message;
+      if (cur() === s) render();
+    });
+  }
+  views.tssetup = function (s) {
+    if (s.err) return '<section class="end"><p class="say">Could not start setup.</p><p class="go">' + esc(s.err) + '</p></section>';
+    if (s.secret === null) {
+      return '<section class="end"><p class="say">Set up two-step sign-in</p><p class="go">Preparing a code for your authenticator app.</p></section>';
+    }
+    var body = s.showKey
+      ? '<p class="go">Add this key in your authenticator app as a time-based code.</p>' +
+        '<pre class="prompt tskey">' + esc(s.secret.match(/.{1,4}/g).join(' ')) + '</pre><p class="tip ink">' + esc(s.copyErr || '') + '</p>'
+      : '<p class="go">Scan this with an authenticator app such as 1Password, Apple Passwords, Authy or Google Authenticator.</p>' + qrHtml(s.uri);
+    return '<section class="form g"><p class="say">Set up two-step sign-in</p>' + body + '<div class="bts">' + btnHtml('ts-continue', 'Continue') +
+      (s.showKey ? btnHtml('ts-copy', s.copied ? 'Copied' : 'Copy key') + btnHtml('ts-key', 'Show QR code') : btnHtml('ts-key', 'Show setup key')) +
+      '</div></section>';
+  };
+  keys.tssetup = function (api, s) {
+    if (s.err) api.add('r', 'try again', function () { twoStepSecret(s); });
+    else if (s.secret !== null) {
+      api.add('enter', 'continue', openTwoStepConfirm);
+      if (s.showKey) api.add('c', s.copied ? 'copied' : 'copy key', copyTwoStepKey, { pri: 3 });
+      api.add('k', s.showKey ? 'show qr code' : 'show setup key', toggleTwoStepKey, { pri: 2 });
+    }
+    api.sep();
+    api.add('esc', 'back', back);
+  };
+  function toggleTwoStepKey() { var s = cur(); s.showKey = !s.showKey; s.copyErr = null; render(); }
+  function copyTwoStepKey() {
+    var s = cur();
+    navigator.clipboard.writeText(s.secret).then(function () {
+      s.copied = true; if (cur() === s) render();
+    }, function (err) {
+      s.copyErr = err.message; if (cur() === s) render();
+    });
+  }
+  /** The setup screen stays under the confirmation, so esc goes back to the same secret. */
+  function openTwoStepConfirm() { var f = loginForm('tsconfirm', { otp: '', current: '' }); f.setup = cur(); go(f); }
+  acts['ts-continue'] = openTwoStepConfirm;
+  acts['ts-key'] = toggleTwoStepKey;
+  acts['ts-copy'] = copyTwoStepKey;
+  views.tsconfirm = function (s) {
+    return '<section class="form g"><p class="say">Confirm two-step sign-in</p>' +
+      '<p class="go">Enter the 6-digit code from your authenticator app and your current reebooks password.</p>' +
+      fieldHtml('otp', '6-digit code', { mode: 'numeric', ac: 'one-time-code' }) +
+      fieldHtml('current', 'current password', { type: 'password', ac: 'current-password' }) +
+      tipHtml(s) + '<div class="bts">' + btnHtml('tc-submit', s.busy ? 'Turning on' : 'Turn on two-step sign-in', s.busy) + '</div></section>';
+  };
+  function tcOrder() { return ['otp', 'current']; }
+  fieldKeys.tsconfirm = settingsFieldKeys(tcOrder, turnOnTwoStep);
+  keys.tsconfirm = settingsFormKeys(tcOrder, 'turn on two-step', turnOnTwoStep);
+  acts['tc-submit'] = function () { turnOnTwoStep(); };
+  /** A refused code or password on the two-step forms: the field at fault is cleared and focused. */
+  function codeFormFailed(s, err, paused) {
+    s.busy = false;
+    if (err.status === 422) { s.err = err.message; s.values.otp = ''; focusField(s, 'f-otp'); }
+    else if (err.status === 403) { s.err = 'That is not your current password.'; s.values.current = ''; focusField(s, 'f-current'); }
+    else if (err.status === 429) s.err = paused;
+    else s.err = err.message;
+    render();
+  }
+  function turnOnTwoStep() {
+    var s = cur();
+    if (s.busy || !filled(s, tcOrder())) return;
+    s.busy = true; s.err = null; render();
+    BK.twoStepOn(s.values.current, s.setup.secret, s.values.otp).then(function (codes) {
+      // The setup and its confirmation are done with: the codes take their place, and settings is under them.
+      V.stack.splice(V.stack.length - 2, 2, { name: 'tscodes', codes: codes, copied: false, copyErr: null, downloaded: false, confirmLeave: false });
+      render();
+    }, function (err) { codeFormFailed(s, err, 'Confirmation is paused for a minute after too many attempts.'); });
+  }
+  views.tscodes = function (s) {
+    var tip = s.confirmLeave ? 'These codes will not be shown again after you leave, so press enter again if you have written them down or saved them.' : (s.copyErr || '');
+    var bts = s.confirmLeave ? btnHtml('ts-saved', 'Yes, I have saved them') + btnHtml('ts-stay', 'Stay here')
+      : btnHtml('ts-copycodes', s.copied ? 'Copied' : 'Copy codes') + btnHtml('ts-download', s.downloaded ? 'Downloaded' : 'Download') + btnHtml('ts-saved', 'I have saved them');
+    return '<section class="form g"><p class="say">Save your recovery codes</p>' +
+      '<p class="go">Each of these ten codes lets you sign in once if you lose your authenticator app, and they are only shown now.</p>' +
+      '<div class="prompt rcodes">' + s.codes.map(function (c) { return '<span>' + esc(c) + '</span>'; }).join('') + '</div>' +
+      '<p class="tip ink">' + esc(tip) + '</p><div class="bts">' + bts + '</div></section>';
+  };
+  keys.tscodes = function (api, s) {
+    // No esc here: these codes are shown once, and a stray Escape must not lose them.
+    if (s.confirmLeave) {
+      api.add('', 'saved these codes?', function () {}, { note: true, keys: [], pri: 5 });
+      api.add('enter', 'yes, continue', codesSaved);
+      api.add('esc', 'stay here', codesStay);
+    } else {
+      api.add('c', s.copied ? 'copied' : 'copy codes', copyCodes, { pri: 2 });
+      api.add('d', s.downloaded ? 'downloaded' : 'download', downloadCodes, { pri: 2 });
+      api.add('enter', 'i have saved them', codesSaved);
+    }
+  };
+  function copyCodes() {
+    var s = cur();
+    navigator.clipboard.writeText(s.codes.join('\n')).then(function () {
+      s.copied = true; s.copyErr = null; if (cur() === s) render();
+    }, function (err) {
+      s.copyErr = err.message; if (cur() === s) render();
+    });
+  }
+  function downloadCodes() {
+    var s = cur();
+    var url = URL.createObjectURL(new Blob(['reebooks recovery codes (each code works once)\n\n' + s.codes.join('\n') + '\n'], { type: 'text/plain' }));
+    var a = document.createElement('a');
+    a.href = url; a.download = 'reebooks-recovery-codes.txt';
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function () { URL.revokeObjectURL(url); }, 10000);
+    s.downloaded = true; render();
+  }
+  /** Leaving the codes: asked once more only when they were neither copied nor downloaded. */
+  function codesSaved() {
+    var s = cur();
+    if (!s.confirmLeave && !s.copied && !s.downloaded) { s.confirmLeave = true; render(); return; }
+    swap({ name: 'tson' });
+  }
+  function codesStay() { cur().confirmLeave = false; render(); }
+  acts['ts-copycodes'] = copyCodes;
+  acts['ts-download'] = downloadCodes;
+  acts['ts-saved'] = codesSaved;
+  acts['ts-stay'] = codesStay;
+  views.tson = function () {
+    return endHtml('Two-step sign-in is on.', ['The next time you sign in, reebooks will ask for a code from your authenticator app.'], 'enter');
+  };
+  keys.tson = homeKeys;
+  views.tsoff = function (s) {
+    return '<section class="form g"><p class="say">Turn off two-step sign-in</p>' +
+      '<p class="go">After this, signing in will only ask for your email and password, and your saved recovery codes will stop working.</p>' +
+      fieldHtml('current', 'current password', { type: 'password', ac: 'current-password' }) + codeFieldHtml(s.recovery) +
+      tipHtml(s) + '<div class="bts">' + btnHtml('to-submit', s.busy ? 'Turning off' : 'Turn off two-step sign-in', s.busy) + codeSwitchHtml(s) + '</div></section>';
+  };
+  function toOrder() { return ['current', 'otp']; }
+  fieldKeys.tsoff = settingsFieldKeys(toOrder, turnOffTwoStep);
+  keys.tsoff = settingsFormKeys(toOrder, 'turn off two-step', turnOffTwoStep);
+  acts['to-submit'] = function () { turnOffTwoStep(); };
+  function turnOffTwoStep() {
+    var s = cur();
+    if (s.busy || !filled(s, toOrder())) return;
+    s.busy = true; s.err = null; render();
+    BK.twoStepOff(s.values.current, s.values.otp).then(function () {
+      swap({ name: 'tsoffdone' });
+    }, function (err) { codeFormFailed(s, err, 'Checking codes is paused for a minute after too many attempts.'); });
+  }
+  views.tsoffdone = function () { return endHtml('Two-step sign-in is off.', ['Signing in will only ask for your email and password.'], 'enter'); };
+  keys.tsoffdone = homeKeys;
+  views.tslow = function () {
+    var n = BK.user().twoStep.recoveryCodesLeft;
+    return '<section class="end"><p class="say">' + (n === 2 ? 'Two recovery codes left.' : n === 1 ? 'One recovery code left.' : 'No recovery codes left.') + '</p>' +
+      '<p class="go">' + (n === 0 ? 'That was your last recovery code, so turn two-step sign-in off and back on in settings with your authenticator app to get a fresh set of ten.'
+        : 'Turn two-step sign-in off and back on in settings when you have a moment to get a fresh set of ten.') + '</p>' +
+      '<div class="opts">' + optHtml(',', 'side-settings', 'Open settings', 'Turn two-step sign-in off and back on for new codes.') + '</div>' +
+      '<p class="go">Press ' + keyBtn('enter', 'home') + ' to go home.</p></section>';
+  };
+  keys.tslow = function (api) {
+    homeKeys(api);
+    api.add(',', 'settings', openSettings);
+  };
 
   // ═════════ home ═════════
   function setupDone() { return BK.accounts().some(function (a) { return a.lines > 0; }); }

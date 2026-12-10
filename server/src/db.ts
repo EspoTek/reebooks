@@ -8,7 +8,7 @@
 //                                        attachments.deleted_at, history
 //   books/import.ts and feed sync        chart_accounts, transactions (new lines, rules filing them on arrival, and
 //                                        ledger history), bank_accounts.history_until, imports
-//   api/ and auth/                       users, sessions, tokens, bank_accounts, attachments (upload), exports
+//   api/ and auth/                       users, sessions, tokens, recovery_codes, bank_accounts, attachments (upload), exports
 import { DatabaseSync } from 'node:sqlite';
 import { join } from 'node:path';
 
@@ -219,6 +219,19 @@ export const MIGRATIONS: Migration[] = [
     created_at   INTEGER NOT NULL
   );
   CREATE INDEX history_user ON history (user_id, list, id);
+  `,
+
+  // 2 (2026-12-11, ported from reemail): optional two-step sign-in with an authenticator app (auth/twostep.ts).
+  `
+  ALTER TABLE users ADD COLUMN totp_secret TEXT;        -- the app's secret, encrypted with the server key; NULL: two-step sign-in is off
+  ALTER TABLE users ADD COLUMN totp_last_step INTEGER;  -- the 30-second step of the last code accepted, so a code works once
+  -- One-time recovery codes for when the phone is lost. Only the hash is kept. A used code stays, with used_at set, so
+  -- typing it again can be told apart from a mistyped one.
+  CREATE TABLE recovery_codes (
+    code_hash TEXT PRIMARY KEY,
+    user_id   TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    used_at   INTEGER
+  );
   `,
 ];
 

@@ -398,6 +398,15 @@
   .bt[disabled] { color: var(--grey); border-color: var(--grey); cursor: default; }
   .bt[disabled]:hover { background: none; color: var(--grey); }
   .bts { display: flex; flex-wrap: wrap; align-items: baseline; gap: .8rem 1.4ch; margin-top: 1.4rem; }
+  .prompt {
+    margin: 0; padding: .8rem 1rem; border: 1px solid var(--ink); font: 400 .74rem/1.6 var(--mono);
+    white-space: pre-wrap; overflow-wrap: anywhere; overflow: hidden; max-height: 16.5rem; filter: none;
+  }
+  /* two-step sign-in: the QR code stays dark on light by night too (phone cameras misread it the other way round) */
+  .qr { width: min(13rem, 60vw); margin-top: 1rem; }
+  .qr svg { display: block; width: 100%; height: auto; }
+  .tskey { margin-top: 1rem; font-size: .9rem; letter-spacing: .04em; }
+  .rcodes { display: grid; grid-template-columns: repeat(2, max-content); column-gap: 4ch; margin-top: 1rem; font-size: .9rem; white-space: normal; }
   .pick { display: flex; flex-wrap: wrap; gap: .5rem .8ch; margin-top: .6rem; }
   .pick button { border: 1px solid var(--ink); padding: .2rem .9ch; font: 400 .78rem/1.4 var(--mono); display: inline-flex; align-items: center; gap: .6ch; max-width: 100%; }
   .pick button span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -622,6 +631,7 @@
 <input type="file" id="pick-one" tabindex="-1" aria-hidden="true" hidden>
 
 <script src="vendor/sortablejs/Sortable.min.js"></script>
+<script src="vendor/qrcode-generator/qrcode.js"></script>
 <script src="books.js"></script>
 <script src="app.js"></script>
 </body>

@@ -414,6 +414,16 @@ export interface HistoryByAccount {
   accounts: HistoryAccount[];
 }
 
+/** GET /api/search: the owner's lines where every word asked for matches, newest first. */
+export interface TransactionSearch {
+  /** The matching lines, newest first (date, then the order within a day), at most `limit` of them. */
+  lines: TransactionView[];
+  /** True when more lines match than `lines` holds; how many more is not counted. */
+  hasMore: boolean;
+  /** The most lines one search returns. */
+  limit: number;
+}
+
 /** POST /api/rules/preview: what saving a rule would file now. */
 export interface RulePreview {
   /** How many lines still to sort it would file (lines an earlier rule would take, and lines pulled out of a filing, are not counted). */

@@ -297,6 +297,21 @@
   .lr.sr.u { --hue-ink: oklch(var(--hue-l) var(--hue-c) var(--h)); }
   .lr.sr.u.on { background: var(--hue-ink); }
   .lr.sr.on .sw { border-color: var(--paper); }
+  /* search transactions: the box rule is heavier while typing (drawn inside, so nothing under it moves) */
+  .lst.txs { --lcols: 7rem minmax(0, 1fr) 15rem 8rem; }
+  .lst.txs .sbar { align-items: center; }
+  .lst.txs.typing .sbar { box-shadow: inset 0 -1px 0 var(--ink); }
+  .lst.txs .sbar .cb-x { min-width: 2.2rem; }
+  .lst.txs .sumbar { font: 400 .9rem/1.5 var(--read); }
+  .lr.tx .pl { display: flex; align-items: center; min-width: 0; font-size: .86rem; }
+  .lr.tx .pl .sw { flex: none; }
+  .lr.tx .pl .pn { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  /* a filed line: its rule, its place and its highlight in its account's colour; date, text and figure stay in ink */
+  .lr.tx.u { --hue-ink: oklch(var(--hue-l) var(--hue-c) var(--h)); border-bottom-color: var(--hue-ink); }
+  .lr.tx.u .pl { color: var(--hue-ink); }
+  .lr.tx.u.on { background: var(--hue-ink); }
+  .lr.tx.on .pl, .lr.tx.on .pl .q { color: var(--paper); }
+  .lr.tx.on .sw { border-color: var(--paper); background: var(--paper); }
   .lh, .lr { display: grid; grid-template-columns: var(--lcols); column-gap: 1.1rem; padding: 0 .7rem; }
   .lh { flex: none; align-items: baseline; padding-bottom: .6rem; border-bottom: 1px solid var(--ink); }
   .lt { grid-column: 1 / -2; display: flex; align-items: baseline; gap: .75rem; min-width: 0; }
@@ -348,6 +363,7 @@
   .hl .lt h2, .hl .gh { color: var(--hue-ink); }
   .hl .lr.on { background: var(--hue-ink); }
   .lst-msg { padding: 2rem .7rem; color: var(--grey); line-height: 2; }
+  .lst-msg .ink { color: var(--ink); }
 
   /* ── a plain sheet: one transaction ── */
   .sheet { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; align-items: center; padding: clamp(.3rem, 3vh, 2rem) 0 1rem; }
@@ -573,6 +589,18 @@
     .lst.ns { --lcols: 4.6rem minmax(0, 1fr) 6.4rem; }
     .lst.srch { --lcols: 1.8rem 4.4rem minmax(0, 1fr); }
     .lst.srch .lr .r { display: none; }
+    /* search transactions on a phone: no column headings, and each line in three rows (text and amount, place and date, bank account) */
+    .lst.txs .ttl { font-size: 1.3rem; }
+    .lst.txs .lcols { display: none; }
+    .lst.txs .sbar input::placeholder { font: 400 1rem/1.3 var(--read); }
+    .lst.txs.more .sbar .sc { display: none; }
+    .lst.txs .lr.tx { height: 4.1rem; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "st m" "pl d" "q q"; row-gap: .15rem; align-content: center; }
+    .lr.tx .s2 { display: contents; }
+    .lr.tx .st { grid-area: st; }
+    .lr.tx .q { grid-area: q; }
+    .lr.tx .pl { grid-area: pl; }
+    .lr.tx .d { grid-area: d; text-align: right; }
+    .lr.tx .m { grid-area: m; }
     .lh, .lr { column-gap: .7rem; padding: 0 .4rem; }
     .lh:not(.lcols) { grid-template-columns: minmax(0, 1fr); row-gap: .4rem; }
     .lt { grid-column: 1 / -1; flex-wrap: wrap; }

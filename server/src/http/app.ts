@@ -9,6 +9,7 @@ import { authRoutes } from '../auth/routes.ts';
 import { SESSION_COOKIE } from '../auth/sessions.ts';
 import { stateRoutes } from '../api/state.ts';
 import { readRoutes } from '../api/reads.ts';
+import { searchRoutes } from '../api/search.ts';
 import { bankAccountRoutes } from '../api/bank-accounts.ts';
 import { importRoutes } from '../api/imports.ts';
 import { exportRoutes } from '../api/exports.ts';
@@ -68,6 +69,7 @@ export async function buildApp(ctx: Ctx, logger: FastifyServerOptions['logger'])
     authRoutes(api, ctx);
     stateRoutes(api, ctx);
     readRoutes(api, ctx);
+    searchRoutes(api, ctx);
     bankAccountRoutes(api, ctx);
     importRoutes(api, ctx);
     exportRoutes(api, ctx);

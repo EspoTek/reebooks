@@ -536,10 +536,14 @@
       .filter(function (x) { return x.pri > 0; })
       .sort(function (x, y) { return y.pri - x.pri || y.i - x.i; });
     var over = function () { return lgl.scrollWidth > lgl.clientWidth + 1 || legend.scrollWidth > legend.clientWidth + 1; };
-    for (var i = 0; i < order.length && over(); i++) order[i].el.hidden = true;
-    // The first entry left on the line starts it: no divider before it.
-    var first = [].filter.call(lgl.children, function (el) { return !el.hidden; })[0];
-    [].forEach.call(lgl.children, function (el) { el.classList.toggle('lead', el === first); });
+    // The first entry left on the line starts it: no divider before it. Marked before each measure, so a divider that
+    // will not be drawn is not counted.
+    var lead = function () {
+      var first = [].filter.call(lgl.children, function (el) { return !el.hidden; })[0];
+      [].forEach.call(lgl.children, function (el) { el.classList.toggle('lead', el === first); });
+    };
+    lead();
+    for (var i = 0; i < order.length && over(); i++) { order[i].el.hidden = true; lead(); }
   }
 
   // ───────── render ─────────
@@ -615,13 +619,14 @@
   }
 
   // ───────── fields: typed text lives in the screen object, so a redraw never loses it; here, where the caret is ─────────
+  // (scr.caret: the selection in the field with the caret. scr.sel is a list's chosen row, never the caret.)
   function snapFields() {
     var scr = cur(), el = document.activeElement;
     if (!scr.values) return;   // the values themselves are kept as they are typed (the input listener)
     if (scr.forced) { scr.forced = false; return; }   // a field was just asked for: that is where the caret goes
     if (el && el.id && el.id.indexOf('f-') === 0 && app.contains(el)) {
       scr.focus = el.id;
-      scr.sel = typeof el.selectionStart === 'number' ? [el.selectionStart, el.selectionEnd] : null;
+      scr.caret = typeof el.selectionStart === 'number' ? [el.selectionStart, el.selectionEnd] : null;
     }
   }
   function restoreFields() {
@@ -637,12 +642,12 @@
     var f = (scr.focus && $(scr.focus)) || fields[0];
     if (f && !f.disabled) {
       f.focus({ preventScroll: true });
-      if (scr.sel && typeof f.selectionStart === 'number' && f.type !== 'date') f.setSelectionRange(scr.sel[0], scr.sel[1]);
+      if (scr.caret && typeof f.selectionStart === 'number' && f.type !== 'date') f.setSelectionRange(scr.caret[0], scr.caret[1]);
       else if (typeof f.selectionStart === 'number' && f.type === 'text') f.setSelectionRange(f.value.length, f.value.length);
     }
   }
   /** Put the caret in a field on the next draw. */
-  function focusField(scr, id) { scr.focus = id; scr.sel = null; scr.forced = true; }
+  function focusField(scr, id) { scr.focus = id; scr.caret = null; scr.forced = true; }
   function fieldHtml(name, label, o) {
     o = o || {};
     return '<label><span class="lbl">' + esc(label) + '</span>' +
@@ -739,6 +744,7 @@
       return '<button class="ac' + (a && x.id === a.id ? ' on' : '') + '" data-act="acct" data-arg="' + esc(x.id) + '"><b>' + (i + 1) + '</b>' +
         '<span class="l">' + esc(x.name) + '</span>' + (x.toSort ? '<span class="n">' + x.toSort + ' to sort</span>' : '') + '</button>';
     }).join('') + '<div class="rule"></div>' +
+      (setupDone() && cur().name !== 'txsearch' ? '<button class="ac" data-act="side-search"><b>s</b><span class="l">Search transactions</span></button>' : '') +
       (a && a.feed === null ? '<button class="ac" data-act="side-csv"><b>i</b><span class="l">Import CommBank CSV</span></button>' : '') +
       '<button class="ac" data-act="side-manage"><b>m</b><span class="l">Manage bank accounts</span></button>' +
       '<button class="ac" data-act="side-chart"><b>c</b><span class="l">Chart of accounts</span></button>' +
@@ -757,6 +763,7 @@
     render();
   }
   acts.acct = switchAccount;
+  acts['side-search'] = function () { openTxSearch(); };
   acts['side-csv'] = function () { V.side = false; startCsvImport(BK.account().id); };
   acts['side-manage'] = function () { V.side = false; go({ name: 'accounts', sel: 0 }); };
   acts['side-chart'] = function () { V.side = false; go(chartScreen()); };
@@ -766,6 +773,7 @@
     var add = api.add, a = BK.account();
     BK.accounts().slice(0, 9).forEach(function (x, i) { add(String(i + 1), x.name, function () { switchAccount(x.id); }, { set: 'switch to' }); });
     api.sep();
+    if (cur().name !== 'txsearch') txsKeys(api, 2);
     if (a && a.feed === null) add('i', 'import csv', acts['side-csv'], { pri: 2 });
     add('m', 'manage accounts', acts['side-manage'], { pri: 2 });
     add('c', 'chart', acts['side-chart'], { pri: 3 });
@@ -783,16 +791,19 @@
     var redoKey = MAC ? MOD + '+shift+z' : MOD + '+shift+z  ctrl+y';
     var secs = [
       ['anywhere', [['a', 'bank accounts'], ['n', 'night or day (on home)'], [MOD + '+z', 'undo the last thing'], [redoKey, 'redo'], ['esc', 'back'], ['?', 'this page']]],
-      ['home', [['enter', 'sort what is new'], ['0–9', 'open an account by code'], ['/', 'search or view all codes'], ['r', 'bank rules'], ['f', 'filed by rules'], ['u', 'not sure'], ['g', 'gst by quarter'], ['e', 'export for your accountant'], ['i', 'import a CommBank CSV (an empty account)'], ['drag', 'move a square to a new place']]],
-      ['sorting', [['0–9', 'type an account code'], ['enter', 'file in the code you typed, or the highlighted match'], ['/', 'search or view all codes'], [DEL, 'remove a digit'], ['↓ ↑', 'choose from matching codes'], ['g', 'gst (one eleventh) on this line'], ['n', 'no gst on this line'], ['c', 'custom gst on this line'], ['w', 'write a note'], ['f', 'attach files (or drop them)'], ['u', 'put in not sure, with a question'], ['l', 'leave it for later'], ['esc', 'clear code, or go home']]],
-      ['search (/)', [['type', 'filter by code or name'], ['↓ ↑', 'choose an account'], ['enter', 'pick highlighted account'], ['pgdn  pgup', 'next page, previous page'], ['esc', 'clear search, or go back']]],
-      ['inside a bucket', [['↓ ↑  j k', 'choose'], ['space  ←', 'next page, previous page'], ['enter', 'open it'], ['m', 'move it'], ['u', 'back to unsorted'], ['[  ]', 'earlier, later period'], ['p', 'quarter, year or all time'], ['esc', 'home']]],
+      ['home', [['enter', 'sort what is new'], ['0–9', 'open an account by code'], ['/', 'search or view all codes'], ['s', 'search transactions'], ['r', 'bank rules'], ['f', 'filed by rules'], ['u', 'not sure'], ['g', 'gst by quarter'], ['e', 'export for your accountant'], ['i', 'import a CommBank CSV (an empty account)'], ['drag', 'move a square to a new place']]],
+      ['sorting', [['0–9', 'type an account code'], ['enter', 'file in the code you typed, or the highlighted match'], ['/', 'search or view all codes'], ['s', 'search transactions'], [DEL, 'remove a digit'], ['↓ ↑', 'choose from matching codes'], ['g', 'gst (one eleventh) on this line'], ['n', 'no gst on this line'], ['c', 'custom gst on this line'], ['w', 'write a note'], ['f', 'attach files (or drop them)'], ['u', 'put in not sure, with a question'], ['l', 'leave it for later'], ['esc', 'clear code, or go home']]],
+      ['account codes (/)', [['type', 'filter by code or name'], ['↓ ↑', 'choose an account'], ['enter', 'pick highlighted account'], ['pgdn  pgup', 'next page, previous page'], ['esc', 'clear search, or go back']]],
+      ['inside a bucket', [['↓ ↑  j k', 'choose'], ['space  ←', 'next page, previous page'], ['enter', 'open it'], ['m', 'move it'], ['u', 'back to unsorted'], ['[  ]', 'earlier, later period'], ['p', 'quarter, year or all time'], ['s', 'search transactions'], ['esc', 'home']]],
       ['one transaction', [['m', 'move it'], ['g  n  c', 'gst, no gst, custom gst'], ['w', 'note'], ['f', 'attach files'], ['q', 'question (in not sure)'], ['u', 'back to unsorted'], ['1 2 …', 'open a file'], ['j  k', 'next, previous'], ['esc', 'back']]],
       ['bank rules', [['r', 'write a rule'], ['e', 'edit'], ['u  d', 'move up, down'], [DEL, 'delete'], ['f', 'filed by rules']]],
-      ['filed by rules', [['enter', 'open'], ['u', 'pull it back out'], ['k', 'mark all checked']]],
-      ['not sure', [['enter', 'open'], ['m', 'move to an account'], ['q', 'edit the question'], ['u', 'back to unsorted']]],
+      ['filed by rules', [['enter', 'open'], ['u', 'pull it back out'], ['k', 'mark all checked'], ['s', 'search transactions']]],
+      ['not sure', [['enter', 'open'], ['m', 'move to an account'], ['q', 'edit the question'], ['u', 'back to unsorted'], ['s', 'search transactions']]],
+      ['search transactions (s)', [['type', 'search by description, note, question, code, or amount'], ['enter  ↓', 'move from the search box to the results'],
+        ['↓ ↑  j k', 'choose a transaction'], ['space  ←', 'next page, previous page'], ['enter', 'open the highlighted transaction'], ['s', 'edit your search'],
+        ['esc', 'clear the search box, or go back']]],
       ['export and gst', [['[  ]', 'earlier, later'], ['p', 'custom dates (export)'], ['enter', 'export'], ['1  2', 'download a file'], ['c', 'copy the note for an email']]],
-      ['bank accounts panel', [['1 2 …', 'switch account'], ['i', 'import a CommBank CSV'], ['m', 'manage bank accounts'], ['c', 'chart of accounts'], ['h', 'your accountant\'s history'], [',', 'settings'], ['q', 'sign out']]]
+      ['bank accounts panel', [['1 2 …', 'switch account'], ['s', 'search transactions'], ['i', 'import a CommBank CSV'], ['m', 'manage bank accounts'], ['c', 'chart of accounts'], ['h', 'your accountant\'s history'], [',', 'settings'], ['q', 'sign out']]]
     ];
     return '<div class="help"><div class="hw"><div class="htop"><h2>Keys</h2><span>The bottom line always shows what works right now.</span></div>' +
       '<div class="hpg" id="hpg"><div class="hflow" id="hflow">' + secs.map(function (s) {
@@ -1001,11 +1012,14 @@
   document.addEventListener('focusin', function (e) {
     var id = e.target.id, scr = cur();
     if (scr.values && id && id.indexOf('f-') === 0 && scr.focus !== id) { scr.focus = id; renderLegend(); }
+    // Tapping or clicking the search box while browsing the results is editing the search (drawn once the tap is over).
+    if (!rendering && id === 'f-q' && scr.name === 'txsearch' && scr.browse) { scr.browse = false; scr.toList = false; queueMicrotask(render); }
   });
   // Leaving the code field on a phone puts its keypad away, and a redraw must not bring it back.
   document.addEventListener('focusout', function (e) {
     var scr = cur();
     if (!rendering && e.target.id === 'f-code' && scr.focus === 'f-code') scr.focus = 'none';
+    if (!rendering && e.target.id === 'f-q' && scr.name === 'txsearch' && scr.focus === 'f-q') { scr.focus = 'none'; renderLegend(); }
   });
 
   // ───────── files: chosen, or dropped anywhere on a screen that takes them ─────────
@@ -1638,6 +1652,7 @@
     api.sep();
     if (n) { add('0–9', 'open by code', function () {}, { keys: [], pri: 1 }); pkCharKeys(api, s, '0123456789'); }
     if (BK.chart().length) add('/', 'all codes', function () { pkAll(s); }, { pri: phone ? 0 : 1 });
+    txsKeys(api, phone ? 0 : 1);
     if (s.hp) pageKeys(api, s.hp, homeTurn);
     api.sep();
     if (c.filedByRulesUnseen > 0) add('f', 'filed by rules', acts.filed, { pri: 1 });
@@ -2086,12 +2101,14 @@
     var g = s.gst, chart = codedAccounts().length > 0;
     if (chart) {
       pkRestKeys(api, s);
+      txsKeys(api, 4);
       api.sep();
       add('g', g && g.kind === 'gst' ? 'account gst' : 'gst', acts['s-gst'], { pri: 1 });
       add('n', g && g.kind === 'none' ? 'account gst' : 'no gst', acts['s-nogst'], { pri: 1 });
       add('c', 'custom gst', acts['s-custom'], { pri: 2 });
     } else {
       add('i', 'import chart', acts['s-chart']);
+      txsKeys(api, 4);
     }
     api.sep();
     add('w', s.t.note ? 'edit note' : 'note', acts['s-note'], { pri: 2 });
@@ -2253,6 +2270,7 @@
     periodKeys(api, s, today());
     if (s.lines && s.lines.length) { api.sep(); listKeys(api, s); }
     api.sep();
+    txsKeys(api, 3);
     add('esc', 'home', goHome, { pri: 1 });
   };
   tops.list = function () { return ''; };
@@ -2271,6 +2289,7 @@
     if (src.kind === 'bucket' || src.kind === 'notsure') return e.data.lines.slice().reverse();
     if (src.kind === 'filed') return [].concat.apply([], e.data.rules.map(function (r) { return r.lines; }));
     if (src.kind === 'history') return [].concat.apply([], e.data.accounts.map(function (a) { return a.lines.slice().reverse(); }));
+    if (src.kind === 'txsearch') return e.data.lost ? null : e.data.lines;
     throw new Error('reebooks: a transaction was opened from a list of kind ' + src.kind);
   }
   function openLine(s, kind) {
@@ -2279,7 +2298,7 @@
     if (!t) return;
     var key = kind === 'bucket' ? linesKey(s.bucketId, s.period) : s.dataKey;
     var c = kind === 'bucket' ? BK.chartAccount(BK.bucket(s.bucketId).chartAccountId) : null;
-    var label = c ? acctLow(c) : kind === 'notsure' ? 'not sure' : kind === 'filed' ? 'filed by rules' : 'history';
+    var label = c ? acctLow(c) : { notsure: 'not sure', filed: 'filed by rules', history: 'history', txsearch: 'search' }[kind];
     // esc says where it goes back to: a bucket by its code alone, so the legend stays short.
     var backTo = c ? (c.code === null ? low(c.name) : c.code) : label;
     go({ name: 'txn', id: t.id, src: { kind: kind, key: key, label: label, back: backTo }, step: 'act', values: { custom: '', note: '', question: '' }, uploads: [] });
@@ -2365,7 +2384,9 @@
     if (!lines) return s.src.label;
     var ids = lines.map(function (t) { return t.id; }), at = ids.indexOf(s.id);
     if (at === -1) return s.src.label;
-    return s.src.label + ' · ' + (lines.length === 1 ? 'the only one' : (at + 1) + ' of ' + lines.length);
+    // A search that found more than it lists says the count is of the lines shown.
+    var shown = s.src.kind === 'txsearch' && D[s.src.key].data.hasMore ? ' shown' : '';
+    return s.src.label + ' · ' + (lines.length === 1 ? 'the only one' : (at + 1) + ' of ' + lines.length + shown);
   };
   function txnWalk(s, d) {
     var lines = srcLines(s.src);
@@ -2611,6 +2632,204 @@
     add('/', 'search', function () { focusField(s, 'f-q'); render(); }, { hide: true, hiddenWorks: true });
   };
   tops.search = function () { return ''; };
+
+  // ═════════ search transactions (s): every line the owner holds, by its words, its account or its exact amount ═════════
+  // (views.search above is the / screen of account codes.) The box opens empty every time and nothing is suggested,
+  // completed or remembered; the server finds the lines and they are listed newest first, never ranked. Two modes: the
+  // caret in the box (typing), or browsing the results (s.browse), where the keys are a list's.
+  var TXS_PAUSE_MS = 150;    // after the last key typed, before the server is asked
+  var TXS_SLOW_MS = 200;     // an answer slower than this says it is searching
+  function openTxSearch() {
+    var s = { name: 'txsearch', values: { q: '' }, q: '', browse: false, sel: 0, toList: false, timer: null, askedAt: 0, shown: null, drawn: null, drawnQ: '' };
+    focusField(s, 'f-q');
+    go(s);
+  }
+  /** Search from home, sorting and the lists, and from the bank accounts panel: once a bank account holds lines. */
+  function txsKeys(api, pri) { if (setupDone()) api.add('s', 'search', openTxSearch, { pri: pri }); }
+  /** The box as it is searched: trimmed, and '' while it is shorter than the 2 characters a search needs. */
+  function txsText(s) { var q = s.values.q.trim(); return q.length < 2 ? '' : q; }
+  function txsKey(q) { return 'txsearch:' + q; }
+  function txsLoad(q) {
+    return function () {
+      return BK.request('GET', '/api/search?q=' + encodeURIComponent(q)).then(null, function (err) {
+        // A request that never reached the server is this search's answer, said on screen, until enter or the
+        // connection coming back (which forgets every answer) asks again.
+        if (err.status === 0) return { lost: true };
+        throw err;
+      });
+    };
+  }
+  /** The server is being asked now: "searching" shows if the answer takes long. */
+  function txsAsked(s) {
+    s.askedAt = Date.now();
+    setTimeout(function () {
+      var e = D[txsKey(s.q)];
+      if (cur() === s && e && !e.ok && !e.err) render();
+    }, TXS_SLOW_MS);
+  }
+  /** Search for what is in the box now, or stop searching when it is too short. */
+  function txsCommit(s) {
+    clearTimeout(s.timer);
+    s.timer = null;
+    var q = txsText(s);
+    if (q === s.q) return;
+    s.q = q;
+    s.sel = 0;
+    if (q) txsAsked(s);
+  }
+  typed.txsearch = function (s) {
+    s.toList = false;
+    clearTimeout(s.timer);
+    // Too short: the hint at once. Otherwise a pause, so each key does not ask the server; the count beside the box goes
+    // straight away, because it no longer answers what is typed.
+    if (txsText(s) === '') txsCommit(s);
+    else s.timer = setTimeout(function () { txsCommit(s); if (cur() === s) render(); }, TXS_PAUSE_MS);
+    render();
+  };
+  /**
+   * What the box has brought back. kind: 'idle' (nothing typed), 'short' (one character), 'pause' (typed, not asked
+   * yet), 'wait' (asked, no answer yet), 'rows', 'none', 'lost' (the server could not be reached), 'err' (it refused).
+   * held: the lines of the search before, kept on show while this one is on its way; slow: asked over TXS_SLOW_MS ago.
+   */
+  function txsAnswer(s) {
+    if (s.values.q.trim() === '') { s.shown = null; return { kind: 'idle' }; }
+    var q = txsText(s);
+    if (q === '') { s.shown = null; return { kind: 'short' }; }
+    if (q !== s.q) return { kind: 'pause', held: s.shown };
+    var e = want(txsKey(q), txsLoad(q));
+    if (e.err) { s.shown = null; return { kind: 'err', err: e.err }; }
+    if (!e.ok) return { kind: 'wait', held: s.shown, slow: Date.now() - s.askedAt >= TXS_SLOW_MS };
+    if (e.data.lost) { s.shown = null; return { kind: 'lost' }; }
+    if (!e.data.lines.length) { s.shown = null; return { kind: 'none' }; }
+    s.shown = { q: q, data: e.data };
+    return { kind: 'rows', data: e.data };
+  }
+  function txsFailed(a) { return a.kind === 'err' || a.kind === 'lost'; }
+  /** The answer's lines that are on show (this search's, or the one before while this one is on its way), else null. */
+  function txsShownLines(a) { return a.kind === 'rows' ? a.data : (a.kind === 'pause' || a.kind === 'wait') && a.held ? a.held.data : null; }
+  views.txsearch = function (s) {
+    var a = txsAnswer(s);
+    s.answer = a;
+    var data = txsShownLines(a);
+    var shownQ = data ? (a.kind === 'rows' ? s.q : a.held.q) : '';
+    if (data && s.drawn !== data) {
+      // The same search answered again (something changed): the highlight stays on the same line while it still
+      // matches, else on the same row. A new search starts at the top.
+      if (s.drawn && s.drawnQ === shownQ) {
+        var was = s.drawn.lines[s.sel], at = was ? data.lines.map(function (t) { return t.id; }).indexOf(was.id) : -1;
+        if (at !== -1) s.sel = at;
+      } else s.sel = 0;
+      s.drawn = data;
+      s.drawnQ = shownQ;
+    }
+    s.lines = data ? data.lines : null;
+    s.dataKey = data ? txsKey(shownQ) : null;
+    s.open = function () { s.browse = true; s.toList = false; s.focus = 'none'; openLine(s, 'txsearch'); };
+    // enter or ↓ in the box moves to the results once they answer what is in it; to nothing, the box keeps the caret.
+    if (s.toList && a.kind !== 'pause' && a.kind !== 'wait') {
+      s.toList = false;
+      if (a.kind === 'rows') { s.browse = true; s.sel = 0; s.focus = 'none'; }
+    }
+    // A search that comes back with nothing, or fails, while browsing gives the caret back to the box.
+    if (s.browse && (a.kind === 'none' || txsFailed(a))) { s.browse = false; focusField(s, 'f-q'); }
+    var sc = a.kind === 'rows' ? (a.data.hasMore ? a.data.limit + ' shown · more match' : plural(a.data.lines.length, 'transaction', 'transactions'))
+      : a.kind === 'none' ? '0 matching' : a.kind === 'wait' && a.slow ? 'searching' : '';
+    var more = a.kind === 'rows' && a.data.hasMore;
+    var h = '<section class="lst txs' + (s.browse ? '' : ' typing') + (more ? ' more' : '') + '"><h2 class="ttl">Search transactions</h2>' +
+      '<div class="sbar"><input id="f-q" type="text" maxlength="500" enterkeyhint="search" autocomplete="off" autocapitalize="off" spellcheck="false"' +
+      ' placeholder="Description, note, account code, or amount" aria-label="Search transactions"><span class="sc">' + esc(sc) + '</span>' +
+      (s.values.q !== '' ? '<button class="cb-x" data-act="txs-clear" title="Clear search" aria-label="Clear search">×</button>' : '') + '</div>';
+    if (more) h += '<div class="sumbar">' + esc('Showing the newest ' + a.data.limit + ' matching transactions, and there are more. Add another word, an account code, or an amount to narrow the list.') + '</div>';
+    if (data) {
+      return h + '<div class="lh lcols"><span class="cl">date</span><span class="cl">description</span><span class="cl">place</span><span class="cl r">amount</span></div>' +
+        '<div class="lrows" id="lrows"></div><div class="folio" id="lfolio"></div></section>';
+    }
+    var msg;
+    if (a.kind === 'idle') {
+      var accts = BK.accounts();
+      msg = esc('Type a word from a bank description, a note, a Not sure question, an account code or name, or an exact amount like 131.85.') + '<br>' +
+        esc(accts.length === 1 ? 'This searches every transaction in ' + accts[0].name + ', including your accountant\'s history.'
+          : 'This searches across all of your bank accounts, including your accountant\'s history.');
+    } else if (a.kind === 'short') msg = esc('Type at least 2 characters to search.');
+    else if (a.kind === 'none') {
+      msg = esc('No transactions match "' + s.q + '".') + '<br>Press ' + keyBtn('esc', 'txs-clear') + ' to clear the search, or try a different word, an account code, or an exact amount like 131.85.';
+    } else if (a.kind === 'lost') {
+      msg = '<span class="ink">Could not reach reebooks to search right now.</span><br>Your search is still in the box, so press ' + keyBtn('enter', 'txs-retry') + ' to try again once the connection returns.';
+    } else if (a.kind === 'err') {
+      msg = '<span class="ink">Could not search right now.</span><br>' + esc(a.err) + '<br>Press ' + keyBtn('enter', 'txs-retry') + ' to try again.';
+    } else if (a.kind === 'wait' && a.slow) msg = 'Searching.';
+    return h + (msg ? '<p class="lst-msg">' + msg + '</p>' : '') + '</section>';
+  };
+  /** One line found: date, the bank's text over its bank account (and question and note), where it is, the amount. */
+  function txsRowHtml(t, i, on) {
+    var b = t.status === 'bucket' ? BK.bucket(t.bucketId) : null;
+    var place;
+    if (b) place = swHtml(b) + '<span class="pn">' + esc(acctLabel(BK.chartAccount(t.chartAccountId))) + '</span>';
+    else if (t.status === 'new') place = '<span class="pn">To sort</span>';
+    else if (t.status === 'unsure') place = '<span class="pn q">Not sure</span>';
+    else if (t.status === 'history') place = '<span class="pn q">' + esc('History · ' + acctLabel(BK.chartAccount(t.chartAccountId))) + '</span>';
+    else throw new Error('reebooks: a line is in a state this app does not know: ' + t.status);
+    var about = [accountName(t.bankAccountId)];
+    if (t.question) about.push('Question: ' + t.question);
+    if (t.note) about.push('Note: ' + t.note);
+    return '<div class="lr tx' + (b ? ' u' : '') + (on ? ' on' : '') + '"' + (b ? hueStyle(b) : '') + ' data-act="row" data-arg="' + i + '" data-row="' + i + '">' +
+      '<span class="d">' + esc(dShort(t.date)) + '</span>' +
+      '<span class="s2"><span class="st">' + esc(t.description) + '</span><span class="q">' + esc(about.join(' · ')) + '</span></span>' +
+      '<span class="pl">' + place + '</span>' + amountCell(t.amount) + '</div>';
+  }
+  fills.txsearch = function (s) {
+    if (!s.lines) return;
+    // While typing no row is chosen, and pointing at one does not choose it; a click still opens it.
+    s.hover = s.browse ? undefined : function () {};
+    fillMeasured(s, s.lines, function (t, i, on) { return txsRowHtml(t, i, on && s.browse); });
+  };
+  /** enter or ↓ in the box: search for what is in it now, and move to the results once they are here. */
+  function txsToList(s) { s.toList = true; txsCommit(s); render(); }
+  function txsRetry(s) { delete D[txsKey(s.q)]; txsAsked(s); render(); }
+  function txsEnter(s) { if (txsFailed(s.answer)) txsRetry(s); else txsToList(s); }
+  function txsClear(s) {
+    clearTimeout(s.timer);
+    s.values.q = ''; s.q = ''; s.toList = false; s.browse = false;
+    focusField(s, 'f-q');
+    render();
+  }
+  /** s while browsing: back to the box with its words selected, so typing replaces them. */
+  function txsEdit(s) {
+    s.browse = false; s.toList = false;
+    focusField(s, 'f-q');
+    s.caret = [0, s.values.q.length];
+    render();
+  }
+  acts['txs-clear'] = function () { txsClear(cur()); };
+  acts['txs-retry'] = function () { txsRetry(cur()); };
+  fieldKeys.txsearch = function (k, el, s) {
+    if (k === 'Enter') { txsEnter(s); return true; }
+    if (k === 'ArrowDown') { if (!txsFailed(s.answer)) txsToList(s); return true; }
+    if (k === 'Escape') { if (s.values.q !== '') txsClear(s); else back(); return true; }
+    return false;
+  };
+  keys.txsearch = function (api, s) {
+    var add = api.add, a = s.answer, phone = window.innerWidth <= 720;
+    if (s.browse) {
+      if (s.lines) {
+        add('enter', 'open', s.open, { pri: phone ? 5 : 0 });
+        api.sep();
+        listKeys(api, s);
+        api.sep();
+      }
+      add('s', 'edit search', function () { txsEdit(s); }, { pri: 1 });
+      add('esc', 'back', back, { pri: 1 });
+      return;
+    }
+    // In the box (these keys are typed there; the legend is for clicks, and for a box that has lost the caret). On a
+    // phone the keypad's own search key is enter, so it steps aside before esc does.
+    if (txsFailed(a)) add('enter', 'try again', function () { txsRetry(s); }, { pri: phone ? 2 : 0 });
+    else if (a.kind === 'rows') add('enter', 'choose a result', function () { txsToList(s); }, { pri: phone ? 5 : 0 });
+    else if (txsText(s)) add('enter', 'choose a result', function () { txsToList(s); }, { hide: true, hiddenWorks: true });
+    if (!txsFailed(a) && txsText(s)) add('↓', 'choose a result', function () { txsToList(s); }, { keys: ['ArrowDown'], hide: true, hiddenWorks: true });
+    add('esc', s.values.q !== '' ? 'clear search' : 'back', function () { if (s.values.q !== '') txsClear(s); else back(); });
+    if (s.focus !== 'f-q') add('s', 'edit search', function () { txsEdit(s); }, { pri: 1 });
+  };
 
   /** An account of the chart with nothing in it, opened from search on home: it gets no square until a line is filed under it. */
   views.account = function (s) {
@@ -2885,6 +3104,7 @@
       pageKeys(api, s.pg, function (d) { selTurn(s, d); });
     }
     add('r', 'rules', function () { go({ name: 'rules', sel: 0 }); }, { pri: 3 });
+    txsKeys(api, 3);
     add('esc', 'back', back, { pri: 1 });
   };
 
@@ -2938,6 +3158,7 @@
       api.sep();
       listKeys(api, s);
     }
+    txsKeys(api, 3);
     add('esc', 'back', back, { pri: 1 });
   };
 
@@ -3476,6 +3697,7 @@
     if (s.lines && s.lines.length) { api.add('enter', 'open', acts['hs-open']); api.sep(); }
     periodKeys(api, s, BK.accountById(s.acctId).historyUntil);
     if (s.lines && s.lines.length) { api.sep(); listKeys(api, s); }
+    txsKeys(api, 3);
     api.add('esc', 'back', back, { pri: 1 });
     api.add('', 'read-only history', function () {}, { note: true, keys: [], pri: 5 });
   };

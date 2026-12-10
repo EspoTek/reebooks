@@ -414,7 +414,7 @@ export interface HistoryByAccount {
   accounts: HistoryAccount[];
 }
 
-/** GET /api/search: the owner's lines where every word asked for matches, newest first. */
+/** GET /api/search: the owner's lines that match every filter asked for, newest first. */
 export interface TransactionSearch {
   /** The matching lines, newest first (date, then the order within a day), at most `limit` of them. */
   lines: TransactionView[];

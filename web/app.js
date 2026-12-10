@@ -799,9 +799,10 @@
       ['bank rules', [['r', 'write a rule'], ['e', 'edit'], ['u  d', 'move up, down'], [DEL, 'delete'], ['f', 'filed by rules']]],
       ['filed by rules', [['enter', 'open'], ['u', 'pull it back out'], ['k', 'mark all checked'], ['s', 'search transactions']]],
       ['not sure', [['enter', 'open'], ['m', 'move to an account'], ['q', 'edit the question'], ['u', 'back to unsorted'], ['s', 'search transactions']]],
-      ['search transactions (s)', [['type', 'search by description, note, question, code, or amount'], ['enter  ↓', 'move from the search box to the results'],
-        ['↓ ↑  j k', 'choose a transaction'], ['space  ←', 'next page, previous page'], ['enter', 'open the highlighted transaction'], ['s', 'edit your search'],
-        ['esc', 'clear the search box, or go back']]],
+      ['search transactions (s)', [['tab', 'move between filters'], ['enter  ↓', 'move from a filter to the results'],
+        ['↓ ↑  j k', 'choose a transaction'], ['space  ←', 'next page, previous page'], ['enter', 'open the highlighted transaction'],
+        ['s  m  r', 'description, amount, or amount range'], ['o  i', 'money out, or money in'], ['d  c  /  n  b', 'date, account, all codes, note, or bank account'],
+        ['x', 'clear all filters'], ['esc', 'clear or remove a filter, or go back']]],
       ['export and gst', [['[  ]', 'earlier, later'], ['p', 'custom dates (export)'], ['enter', 'export'], ['1  2', 'download a file'], ['c', 'copy the note for an email']]],
       ['bank accounts panel', [['1 2 …', 'switch account'], ['s', 'search transactions'], ['i', 'import a CommBank CSV'], ['m', 'manage bank accounts'], ['c', 'chart of accounts'], ['h', 'your accountant\'s history'], [',', 'settings'], ['q', 'sign out']]]
     ];
@@ -1012,14 +1013,13 @@
   document.addEventListener('focusin', function (e) {
     var id = e.target.id, scr = cur();
     if (scr.values && id && id.indexOf('f-') === 0 && scr.focus !== id) { scr.focus = id; renderLegend(); }
-    // Tapping or clicking the search box while browsing the results is editing the search (drawn once the tap is over).
-    if (!rendering && id === 'f-q' && scr.name === 'txsearch' && scr.browse) { scr.browse = false; scr.toList = false; queueMicrotask(render); }
   });
   // Leaving the code field on a phone puts its keypad away, and a redraw must not bring it back.
   document.addEventListener('focusout', function (e) {
     var scr = cur();
     if (!rendering && e.target.id === 'f-code' && scr.focus === 'f-code') scr.focus = 'none';
-    if (!rendering && e.target.id === 'f-q' && scr.name === 'txsearch' && scr.focus === 'f-q') { scr.focus = 'none'; renderLegend(); }
+    // Leaving a filter of Search transactions: the keys become the results' and the filters' (see txsLeave).
+    if (!rendering && scr.name === 'txsearch' && e.target.id && e.target.id === scr.focus) txsLeave(scr, e.target);
   });
 
   // ───────── files: chosen, or dropped anywhere on a screen that takes them ─────────
@@ -2524,9 +2524,11 @@
   }
 
   // ═════════ search (/): every account of the chart, by code or name ═════════
-  // Opened from sorting (file the line), moving a line, home (open an account) and the rule form (its account). The
+  // Opened from sorting (file the line), moving a line, home (open an account), the rule form (its account) and Search
+  // transactions (the account to filter by). The
   // whole chart in chart order, the accounts with no code included; nothing is highlighted until the owner moves to it.
-  var SEARCH_TITLE = { file: 'Choose an account', move: 'Move to an account', home: 'Chart of accounts', rule: 'Choose an account for this rule' };
+  var SEARCH_TITLE = { file: 'Choose an account', move: 'Move to an account', home: 'Chart of accounts', rule: 'Choose an account for this rule',
+    txsearch: 'Choose an account to filter by' };
   /** under: the screen it was opened from, which the pick goes back to. */
   function searchScreen(mode, under) {
     if (!SEARCH_TITLE[mode]) throw new Error('reebooks: search has no mode ' + mode);
@@ -2602,6 +2604,7 @@
     if (s.mode === 'file') { back(); fileIt(c.id); return; }
     if (s.mode === 'move') { back(); moveTo(c.id); return; }
     if (s.mode === 'rule') { back(); ruleAccount(cur(), c.id); render(); return; }
+    if (s.mode === 'txsearch') { txsAccount(s.under, c.id); back(); return; }
     s.under.values.code = '';
     s.under.csel = null;
     var b = bucketOfOrNull(c.id);
@@ -2633,25 +2636,52 @@
   };
   tops.search = function () { return ''; };
 
-  // ═════════ search transactions (s): every line the owner holds, by its words, its account or its exact amount ═════════
-  // (views.search above is the / screen of account codes.) The box opens empty every time and nothing is suggested,
-  // completed or remembered; the server finds the lines and they are listed newest first, never ranked. Two modes: the
-  // caret in the box (typing), or browsing the results (s.browse), where the keys are a list's.
-  var TXS_PAUSE_MS = 150;    // after the last key typed, before the server is asked
+  // ═════════ search transactions (s): every line the owner holds, narrowed by separate filters ═════════
+  // (views.search above is the / screen of account codes.) Description, and Amount with Direction, are always on screen;
+  // Date, Account, Note or question and Bank account are added when asked for. Each filter matches only its own field
+  // and every one set must match (BKSearch in search-filters.js checks them; the server checks them again). The filters
+  // open empty every time and nothing is suggested, completed or remembered; the lines come back newest first, never
+  // ranked. Two modes: the caret in a filter (s.focus is its id), or in none (s.focus 'none'), where the keys choose a
+  // result and jump to each filter.
+  var TXS_PAUSE_MS = 150;    // after the last key typed, before the filters are checked and the server asked
   var TXS_SLOW_MS = 200;     // an answer slower than this says it is searching
+  /** The filters that can be added, in the order they are drawn. Bank account only when there is more than one. */
+  var TXS_EXTRA = ['date', 'acct', 'note', 'bank'];
   function openTxSearch() {
-    var s = { name: 'txsearch', values: { q: '' }, q: '', browse: false, sel: 0, toList: false, timer: null, askedAt: 0, shown: null, drawn: null, drawnQ: '' };
-    focusField(s, 'f-q');
+    var s = {
+      name: 'txsearch',
+      values: { desc: '', amt: '', amin: '', amax: '', from: '', to: '', acct: '', note: '' },
+      range: false, direction: null,
+      has: { date: false, acct: false, note: false, bank: false },   // the filters added, on screen
+      accountId: null, picking: false, asel: null, amatches: [], acctTried: false,
+      bankAccountId: null,
+      bad: { from: false, to: false },   // a date box holding something the browser cannot read as a date
+      said: [],                          // what the filters refused when last checked: [{ field, say }]
+      dateEdit: false,                   // a date box changed with the caret still in it: checked once it is left
+      q: '', sel: 0, toList: false, timer: null, askedAt: 0, shown: null, drawn: null, drawnQ: '', btn: null
+    };
+    focusField(s, 'f-desc');
     go(s);
   }
   /** Search from home, sorting and the lists, and from the bank accounts panel: once a bank account holds lines. */
   function txsKeys(api, pri) { if (setupDone()) api.add('s', 'search', openTxSearch, { pri: pri }); }
-  /** The box as it is searched: trimmed, and '' while it is shorter than the 2 characters a search needs. */
-  function txsText(s) { var q = s.values.q.trim(); return q.length < 2 ? '' : q; }
+  function txsFilters(s) {
+    return {
+      desc: s.values.desc, range: s.range, amt: s.values.amt, amin: s.values.amin, amax: s.values.amax, direction: s.direction,
+      date: s.has.date ? { from: s.values.from, to: s.values.to, fromBad: s.bad.from, toBad: s.bad.to } : null,
+      account: s.has.acct ? { id: s.accountId, text: s.values.acct } : null,
+      note: s.has.note ? s.values.note : null,
+      bank: s.has.bank ? s.bankAccountId : null
+    };
+  }
+  /** Anything set: words or an amount, a date, a direction, an account or bank account, or something refused. */
+  function txsAnySet(s) { var c = BKSearch.check(txsFilters(s)); return c.query !== '' || c.refusals.length > 0; }
+  function txsAnyOpen(s) { return TXS_EXTRA.some(function (x) { return s.has[x]; }); }
+  function txsBanks() { return BK.accounts().length > 1; }
   function txsKey(q) { return 'txsearch:' + q; }
   function txsLoad(q) {
     return function () {
-      return BK.request('GET', '/api/search?q=' + encodeURIComponent(q)).then(null, function (err) {
+      return BK.request('GET', '/api/search?' + q).then(null, function (err) {
         // A request that never reached the server is this search's answer, said on screen, until enter or the
         // connection coming back (which forgets every answer) asks again.
         if (err.status === 0) return { lost: true };
@@ -2667,47 +2697,89 @@
       if (cur() === s && e && !e.ok && !e.err) render();
     }, TXS_SLOW_MS);
   }
-  /** Search for what is in the box now, or stop searching when it is too short. */
+  /** Check the filters as they are now: ask the server when every one can be searched, and keep what each refused. */
   function txsCommit(s) {
     clearTimeout(s.timer);
     s.timer = null;
-    var q = txsText(s);
-    if (q === s.q) return;
-    s.q = q;
+    s.dateEdit = false;
+    var c = BKSearch.check(txsFilters(s));
+    s.said = c.refusals;
+    if (c.query === s.q) return;
+    s.q = c.query;
     s.sel = 0;
-    if (q) txsAsked(s);
+    if (c.query) txsAsked(s);
   }
-  typed.txsearch = function (s) {
+  /** Something changed that is not typing (a direction, an account, a filter added or removed): checked at once. */
+  function txsNow(s) { s.toList = false; txsCommit(s); render(); }
+  typed.txsearch = function (s, field) {
     s.toList = false;
+    if (field === 'acct') { s.asel = null; s.acctTried = false; txsCommit(s); render(); return; }
+    if (field === 'from' || field === 'to') {
+      // A date box is checked when it is left or enter is pressed, not as it changes: drawing the page again would wipe
+      // a date half typed (it reads as '' with badInput), and puts the caret back on the box's first part, so tab would
+      // step through day, month and year again. Until then the lines before stay on show and the count goes.
+      s.bad[field] = false;
+      s.dateEdit = true;
+      var sc = app.querySelector('.txh .sc');
+      if (sc) sc.textContent = '';
+      return;
+    }
+    // A pause, so each key does not ask the server; the count goes straight away, because it no longer answers what is typed.
     clearTimeout(s.timer);
-    // Too short: the hint at once. Otherwise a pause, so each key does not ask the server; the count beside the box goes
-    // straight away, because it no longer answers what is typed.
-    if (txsText(s) === '') txsCommit(s);
-    else s.timer = setTimeout(function () { txsCommit(s); if (cur() === s) render(); }, TXS_PAUSE_MS);
+    s.timer = setTimeout(function () { txsCommit(s); if (cur() === s) render(); }, TXS_PAUSE_MS);
     render();
   };
+  /** The caret has left a filter. A date changed is searched now, and a date half typed or words left in the account box are said. */
+  function txsLeave(s, el) {
+    s.focus = 'none';
+    var f = el.id.slice(2);
+    var date = f === 'from' || f === 'to';
+    if (date && el.validity.badInput) s.bad[f] = true;
+    if ((date && (s.dateEdit || s.bad[f])) || (f === 'acct' && s.values.acct.trim() !== '')) {
+      // Drawn once the caret has landed wherever it is going, so the redraw does not take it away.
+      setTimeout(function () { if (cur() === s) { txsCommit(s); render(); } }, 0);
+      return;
+    }
+    renderLegend();
+  }
   /**
-   * What the box has brought back. kind: 'idle' (nothing typed), 'short' (one character), 'pause' (typed, not asked
-   * yet), 'wait' (asked, no answer yet), 'rows', 'none', 'lost' (the server could not be reached), 'err' (it refused).
-   * held: the lines of the search before, kept on show while this one is on its way; slow: asked over TXS_SLOW_MS ago.
+   * What the filters have brought back. kind: 'idle' (nothing set), 'pause' (typed, not checked yet), 'refused' (a
+   * filter holds what cannot be searched), 'wait' (asked, no answer yet), 'rows', 'none', 'lost' (the server could not
+   * be reached), 'err' (it refused). held: the lines of the search before, kept on show while typing or while this one
+   * is on its way; slow: asked over TXS_SLOW_MS ago.
    */
   function txsAnswer(s) {
-    if (s.values.q.trim() === '') { s.shown = null; return { kind: 'idle' }; }
-    var q = txsText(s);
-    if (q === '') { s.shown = null; return { kind: 'short' }; }
-    if (q !== s.q) return { kind: 'pause', held: s.shown };
-    var e = want(txsKey(q), txsLoad(q));
+    if (s.timer !== null || s.dateEdit) return { kind: 'pause', held: s.shown };
+    if (s.said.length) { s.shown = null; return { kind: 'refused' }; }
+    if (s.q === '') { s.shown = null; return { kind: 'idle' }; }
+    var e = want(txsKey(s.q), txsLoad(s.q));
     if (e.err) { s.shown = null; return { kind: 'err', err: e.err }; }
     if (!e.ok) return { kind: 'wait', held: s.shown, slow: Date.now() - s.askedAt >= TXS_SLOW_MS };
     if (e.data.lost) { s.shown = null; return { kind: 'lost' }; }
     if (!e.data.lines.length) { s.shown = null; return { kind: 'none' }; }
-    s.shown = { q: q, data: e.data };
+    s.shown = { q: s.q, data: e.data };
     return { kind: 'rows', data: e.data };
   }
   function txsFailed(a) { return a.kind === 'err' || a.kind === 'lost'; }
   /** The answer's lines that are on show (this search's, or the one before while this one is on its way), else null. */
   function txsShownLines(a) { return a.kind === 'rows' ? a.data : (a.kind === 'pause' || a.kind === 'wait') && a.held ? a.held.data : null; }
+  /**
+   * The refusals said on screen, one sentence once each, in filter order. Words in the account box are an account being
+   * chosen while the caret is there, and only refused once it leaves or enter finds no account.
+   */
+  function txsSaid(s) {
+    var seen = {};
+    return s.said.filter(function (r) {
+      if (r.field === 'f-acct' && s.focus === 'f-acct' && !s.acctTried) return false;
+      if (seen[r.say]) return false;
+      seen[r.say] = true;
+      return true;
+    });
+  }
   views.txsearch = function (s) {
+    // A filter button reached with tab keeps the caret through the redraw (the page is drawn anew each time).
+    var ae = document.activeElement;
+    s.btn = ae && ae.tagName === 'BUTTON' && app.contains(ae) && ae.dataset.act ? [ae.dataset.act, ae.dataset.arg || ''] : null;
     var a = txsAnswer(s);
     s.answer = a;
     var data = txsShownLines(a);
@@ -2724,22 +2796,24 @@
     }
     s.lines = data ? data.lines : null;
     s.dataKey = data ? txsKey(shownQ) : null;
-    s.open = function () { s.browse = true; s.toList = false; s.focus = 'none'; openLine(s, 'txsearch'); };
-    // enter or ↓ in the box moves to the results once they answer what is in it; to nothing, the box keeps the caret.
+    s.open = function () { s.focus = 'none'; s.toList = false; openLine(s, 'txsearch'); };
+    // enter or ↓ in a filter moves to the results once they answer the filters as they are; to nothing, the caret stays.
     if (s.toList && a.kind !== 'pause' && a.kind !== 'wait') {
       s.toList = false;
-      if (a.kind === 'rows') { s.browse = true; s.sel = 0; s.focus = 'none'; }
+      if (a.kind === 'rows') { s.focus = 'none'; s.sel = 0; }
     }
-    // A search that comes back with nothing, or fails, while browsing gives the caret back to the box.
-    if (s.browse && (a.kind === 'none' || txsFailed(a))) { s.browse = false; focusField(s, 'f-q'); }
     var sc = a.kind === 'rows' ? (a.data.hasMore ? a.data.limit + ' shown · more match' : plural(a.data.lines.length, 'transaction', 'transactions'))
       : a.kind === 'none' ? '0 matching' : a.kind === 'wait' && a.slow ? 'searching' : '';
     var more = a.kind === 'rows' && a.data.hasMore;
-    var h = '<section class="lst txs' + (s.browse ? '' : ' typing') + (more ? ' more' : '') + '"><h2 class="ttl">Search transactions</h2>' +
-      '<div class="sbar"><input id="f-q" type="text" maxlength="500" enterkeyhint="search" autocomplete="off" autocapitalize="off" spellcheck="false"' +
-      ' placeholder="Description, note, account code, or amount" aria-label="Search transactions"><span class="sc">' + esc(sc) + '</span>' +
-      (s.values.q !== '' ? '<button class="cb-x" data-act="txs-clear" title="Clear search" aria-label="Clear search">×</button>' : '') + '</div>';
-    if (more) h += '<div class="sumbar">' + esc('Showing the newest ' + a.data.limit + ' matching transactions, and there are more. Add another word, an account code, or an amount to narrow the list.') + '</div>';
+    var said = txsSaid(s);
+    var h = '<section class="lst txs' + (more ? ' more' : '') + '">' +
+      '<div class="txh"><h2 class="ttl">Search transactions</h2><span class="txr"><span class="sc">' + esc(sc) + '</span>' +
+      (txsAnySet(s) || txsAnyOpen(s) ? '<button class="mact" data-act="txs-x" title="Clear all filters" aria-label="Clear all filters">clear all</button>' : '') + '</span></div>' +
+      txsFiltersHtml(s, said);
+    if (said.length) {
+      return h + '<p class="lst-msg">' + said.map(function (r) { return '<span class="ink">' + esc(r.say) + '</span>'; }).join('<br>') + '</p></section>';
+    }
+    if (more) h += '<div class="sumbar">' + esc('Showing the newest ' + a.data.limit + ' matching transactions, and there are more. Tighten one of your filters or add a date, amount, or account filter to narrow the list.') + '</div>';
     if (data) {
       return h + '<div class="lh lcols"><span class="cl">date</span><span class="cl">description</span><span class="cl">place</span><span class="cl r">amount</span></div>' +
         '<div class="lrows" id="lrows"></div><div class="folio" id="lfolio"></div></section>';
@@ -2747,19 +2821,96 @@
     var msg;
     if (a.kind === 'idle') {
       var accts = BK.accounts();
-      msg = esc('Type a word from a bank description, a note, a Not sure question, an account code or name, or an exact amount like 131.85.') + '<br>' +
+      msg = esc('Enter words from a bank description, an exact amount or range, or add a filter above to narrow by date, account, or note.') + '<br>' +
         esc(accts.length === 1 ? 'This searches every transaction in ' + accts[0].name + ', including your accountant\'s history.'
-          : 'This searches across all of your bank accounts, including your accountant\'s history.');
-    } else if (a.kind === 'short') msg = esc('Type at least 2 characters to search.');
-    else if (a.kind === 'none') {
-      msg = esc('No transactions match "' + s.q + '".') + '<br>Press ' + keyBtn('esc', 'txs-clear') + ' to clear the search, or try a different word, an account code, or an exact amount like 131.85.';
+          : 'By default this searches across all of your bank accounts, including your accountant\'s history.');
+    } else if (a.kind === 'none') {
+      msg = esc('No transactions match these filters.') + '<br>Adjust or remove a filter above, or use ' + keyBtn('clear all', 'txs-x') + ' to start over.';
     } else if (a.kind === 'lost') {
-      msg = '<span class="ink">Could not reach reebooks to search right now.</span><br>Your search is still in the box, so press ' + keyBtn('enter', 'txs-retry') + ' to try again once the connection returns.';
+      msg = '<span class="ink">Could not reach reebooks to search right now.</span><br>Your filters are still set, so press ' + keyBtn('enter', 'txs-retry') + ' to try again once the connection returns.';
     } else if (a.kind === 'err') {
       msg = '<span class="ink">Could not search right now.</span><br>' + esc(a.err) + '<br>Press ' + keyBtn('enter', 'txs-retry') + ' to try again.';
     } else if (a.kind === 'wait' && a.slow) msg = 'Searching.';
     return h + (msg ? '<p class="lst-msg">' + msg + '</p>' : '') + '</section>';
   };
+  /** The filters: description, amount and direction on one line, the added ones under them, then the ones to add. */
+  function txsFiltersHtml(s, said) {
+    var bad = {};
+    said.forEach(function (r) { bad[r.field] = true; });
+    var ids = function (list) { return list.some(function (id) { return bad[id]; }) ? ' bad' : ''; };
+    function input(name, o) {
+      return '<input class="tin" id="f-' + name + '" type="' + (o.type || 'text') + '"' + (o.mode ? ' inputmode="' + o.mode + '"' : '') +
+        (o.max ? ' maxlength="' + o.max + '"' : '') + (o.type === 'date' ? '' : ' enterkeyhint="search" autocomplete="off" autocapitalize="off" spellcheck="false"') +
+        (o.ph ? ' placeholder="' + esc(o.ph) + '"' : '') + ' aria-label="' + esc(o.aria) + '">';
+    }
+    function clearX(act, arg, words, on) {
+      return '<button class="cb-x' + (on ? '' : ' off') + '" data-act="' + act + '" data-arg="' + arg + '" title="' + esc(words) + '" aria-label="' + esc(words) + '">×</button>';
+    }
+    function head(label, which, words) { return '<div class="tfl"><span class="lbl">' + esc(label) + '</span>' + clearX('txs-rm', which, words, true) + '</div>'; }
+    var v = s.values;
+    var amt = s.range
+      ? input('amin', { mode: 'decimal', max: 24, ph: 'Min', aria: 'Minimum amount in dollars' }) + '<span class="to">to</span>' +
+        input('amax', { mode: 'decimal', max: 24, ph: 'Max', aria: 'Maximum amount in dollars' })
+      : input('amt', { mode: 'decimal', max: 24, ph: 'Exact, e.g. 131.85', aria: 'Exact amount in dollars' });
+    var dir = function (d, label) { return '<button data-act="txs-dir" data-arg="' + (d || '') + '" class="' + (s.direction === d ? 'on' : '') + '">' + esc(label) + '</button>'; };
+    var h = '<div class="tf"><div class="tfr">' +
+      '<div class="tff tdesc"><div class="tfl"><span class="lbl">description</span></div><div class="tfi' + ids(['f-desc']) + '">' +
+      input('desc', { max: 200, ph: 'Words in the bank description', aria: 'Bank description' }) + clearX('txs-clr', 'desc', 'Clear description', v.desc !== '') + '</div></div>' +
+      '<div class="tff tamt"><div class="tfl"><span class="lbl">' + (s.range ? 'amount range' : 'amount') + '</span>' +
+      '<button class="mact" data-act="txs-range">' + (s.range ? 'exact' : 'range') + '</button></div>' +
+      '<div class="tfi' + ids(['f-amt', 'f-amin', 'f-amax']) + '">' + amt + clearX('txs-clr', 'amt', 'Clear amount', (s.range ? v.amin + v.amax : v.amt) !== '') + '</div></div>' +
+      '<div class="tff tdir"><div class="tfl"><span class="lbl">direction</span></div><div class="pick">' +
+      dir(null, 'Either') + dir('out', 'Money out') + dir('in', 'Money in') + '</div></div></div>';
+    var extra = '';
+    if (s.has.date) {
+      extra += '<div class="tfo tdate">' + head('date', 'date', 'Remove date filter') + '<div class="tdates">' +
+        '<label><span class="lbl">from</span><span class="tfi' + ids(['f-from']) + '">' + input('from', { type: 'date', aria: 'From date' }) + '</span></label>' +
+        '<label><span class="lbl">to</span><span class="tfi' + ids(['f-to']) + '">' + input('to', { type: 'date', aria: 'To date' }) + '</span></label></div></div>';
+    }
+    if (s.has.acct) extra += txsAcctHtml(s, head('account', 'acct', 'Remove account filter'), ids(['f-acct']));
+    if (s.has.note) {
+      extra += '<div class="tfo tnote">' + head('note or question', 'note', 'Remove note or question filter') + '<div class="tfi' + ids(['f-note']) + '">' +
+        input('note', { max: 200, ph: 'Words in a note or Not sure question', aria: 'Note or Not sure question' }) + '</div></div>';
+    }
+    if (s.has.bank) {
+      extra += '<div class="tfo tbank">' + head('bank account', 'bank', 'Remove bank account filter') + '<div class="pick">' +
+        BK.accounts().map(function (x) { return '<button data-act="txs-bank" data-arg="' + esc(x.id) + '" class="' + (s.bankAccountId === x.id ? 'on' : '') + '"><span>' + esc(x.name) + '</span></button>'; }).join('') +
+        '</div></div>';
+    }
+    if (extra) h += '<div class="tfx">' + extra + '</div>';
+    var adds = [['d', 'date', 'Date', '+ Date'], ['c', 'acct', 'Account', '+ Account'], ['n', 'note', 'Note or question', '+ Note'], ['b', 'bank', 'Bank account', '+ Bank account']]
+      .filter(function (x) { return !s.has[x[1]] && (x[1] !== 'bank' || txsBanks()); });
+    if (adds.length) {
+      h += '<div class="tadd">' + adds.map(function (x) {
+        return '<button data-act="txs-add" data-arg="' + x[1] + '"><b>' + x[0] + '</b><span class="wd">' + esc(x[2]) + '</span><span class="ph">' + esc(x[3]) + '</span></button>';
+      }).join('') + '</div>';
+    }
+    return h + '</div>';
+  }
+  /** At most this many accounts are listed under the account box; the rest are a few more letters, or /, away. */
+  var TXS_CHOICES = 8;
+  /** The Account filter: the account chosen (a button that changes it), or the box to choose one, as in the rule form. */
+  function txsAcctHtml(s, head, badCls) {
+    var chosen = s.accountId === null ? null : BK.chartAccount(s.accountId), cb = chosen ? bucketOfOrNull(chosen.id) : null;
+    var chosenHtml = chosen ? (cb ? swHtml(cb) : '') + '<span>' + esc(acctLabel(chosen)) + '</span>' : '';
+    if (chosen && !s.picking) {
+      s.amatches = [];
+      return '<div class="tfo tacct">' + head + '<button class="tchosen" data-act="txs-acct">' + chosenHtml + '</button></div>';
+    }
+    var q = s.values.acct.trim(), matches = q ? searchMatches(q) : [];
+    s.amatches = matches.slice(0, TXS_CHOICES);
+    return '<div class="tfo tacct wide">' + head +
+      // While another account is being chosen, the one the search uses until then stays in view.
+      (chosen ? '<p class="tchosen now">' + chosenHtml + '</p>' : '') +
+      '<div class="acctrow"><span class="tfi' + badCls + '"><input class="tin" id="f-acct" type="text" placeholder="Code or name" autocomplete="off" spellcheck="false" aria-label="Account code or name"></span>' +
+      '<button class="cb-all" data-act="txs-all"><b>/</b><span>All codes</span></button></div>' +
+      (s.amatches.length ? '<div class="choices">' + s.amatches.map(function (c, i) {
+        var b = bucketOfOrNull(c.id);
+        return '<button class="choice' + (i === s.asel ? ' on' : '') + '" data-act="txs-pick" data-arg="' + esc(c.id) + '"><span class="cn">' + (b ? swHtml(b) : '') + esc(acctLabel(c)) + '</span>' +
+          '<span class="ce">' + esc(acctKind(c) + ' · ' + c.taxCode) + '</span></button>';
+      }).join('') + '</div>' + (matches.length > TXS_CHOICES ? '<p class="tip" style="min-height:0">' + esc((matches.length - TXS_CHOICES) + ' more match, so keep typing or press / for every code.') + '</p>' : '')
+        : q ? '<p class="tip" style="min-height:0">' + esc('No accounts match "' + q + '".') + '</p>' : '') + '</div>';
+  }
   /** One line found: date, the bank's text over its bank account (and question and note), where it is, the amount. */
   function txsRowHtml(t, i, on) {
     var b = t.status === 'bucket' ? BK.bucket(t.bucketId) : null;
@@ -2778,57 +2929,204 @@
       '<span class="pl">' + place + '</span>' + amountCell(t.amount) + '</div>';
   }
   fills.txsearch = function (s) {
+    if (s.focus === 'none' && s.btn) {
+      var btn = [].filter.call(app.querySelectorAll('button[data-act="' + s.btn[0] + '"]'), function (x) { return (x.dataset.arg || '') === s.btn[1]; })[0];
+      if (btn) btn.focus({ preventScroll: true });
+    }
     if (!s.lines) return;
-    // While typing no row is chosen, and pointing at one does not choose it; a click still opens it.
-    s.hover = s.browse ? undefined : function () {};
-    fillMeasured(s, s.lines, function (t, i, on) { return txsRowHtml(t, i, on && s.browse); });
+    // While the caret is in a filter no row is chosen, and pointing at one does not choose it; a click still opens it.
+    var browsing = s.focus === 'none';
+    s.hover = browsing ? undefined : function () {};
+    fillMeasured(s, s.lines, function (t, i, on) { return txsRowHtml(t, i, on && browsing); });
   };
-  /** enter or ↓ in the box: search for what is in it now, and move to the results once they are here. */
-  function txsToList(s) { s.toList = true; txsCommit(s); render(); }
+  /** enter or ↓ in a filter: check every filter now; the caret goes to the first that refuses, else to the results once they are here. */
+  function txsEnter(s, el) {
+    if (txsFailed(s.answer)) { txsRetry(s); return; }
+    if (el && (el.id === 'f-from' || el.id === 'f-to')) s.bad[el.id.slice(2)] = el.validity.badInput;
+    txsCommit(s);
+    var said = txsSaid(s);
+    if (said.length) { focusField(s, said[0].field); render(); return; }
+    s.toList = s.q !== '';
+    render();
+  }
   function txsRetry(s) { delete D[txsKey(s.q)]; txsAsked(s); render(); }
-  function txsEnter(s) { if (txsFailed(s.answer)) txsRetry(s); else txsToList(s); }
-  function txsClear(s) {
-    clearTimeout(s.timer);
-    s.values.q = ''; s.q = ''; s.toList = false; s.browse = false;
-    focusField(s, 'f-q');
+  /** The caret into a filter with what it holds selected, so typing replaces it. */
+  function txsFocus(s, id) {
+    focusField(s, id);
+    var f = id.slice(2);
+    if (s.values[f] !== undefined && id !== 'f-from' && id !== 'f-to') s.caret = [0, s.values[f].length];
     render();
   }
-  /** s while browsing: back to the box with its words selected, so typing replaces them. */
-  function txsEdit(s) {
-    s.browse = false; s.toList = false;
-    focusField(s, 'f-q');
-    s.caret = [0, s.values.q.length];
+  function txsAmountId(s) { return s.range ? 'f-amin' : 'f-amt'; }
+  function txsClearAll(s) {
+    Object.keys(s.values).forEach(function (k) { s.values[k] = ''; });
+    TXS_EXTRA.forEach(function (x) { s.has[x] = false; });
+    s.range = false; s.direction = null; s.accountId = null; s.picking = false; s.asel = null; s.acctTried = false;
+    s.bankAccountId = null; s.bad.from = false; s.bad.to = false;
+    s.toList = false;
+    txsCommit(s);
+    focusField(s, 'f-desc');
     render();
   }
-  acts['txs-clear'] = function () { txsClear(cur()); };
+  /** One filter added (or, when it is there, the caret put in it). */
+  function txsAdd(s, which) {
+    if (which === 'bank') { txsBank(s); return; }
+    s.has[which] = true;
+    if (which === 'acct') s.picking = true;
+    focusField(s, { date: 'f-from', acct: 'f-acct', note: 'f-note' }[which]);
+    txsNow(s);
+  }
+  /** b: the bank account on show first, then each in turn, then the filter goes. */
+  function txsBank(s) {
+    if (!txsBanks()) return;
+    var ids = BK.accounts().map(function (x) { return x.id; });
+    if (!s.has.bank) { s.has.bank = true; s.bankAccountId = BK.account().id; }
+    else {
+      var at = ids.indexOf(s.bankAccountId);
+      if (at === ids.length - 1) { s.has.bank = false; s.bankAccountId = null; } else s.bankAccountId = ids[at + 1];
+    }
+    txsNow(s);
+  }
+  /** One added filter taken away: the caret goes to the results when anything is still searched, else to Description. */
+  function txsRemove(s, which) {
+    s.has[which] = false;
+    if (which === 'date') { s.values.from = ''; s.values.to = ''; s.bad.from = false; s.bad.to = false; }
+    if (which === 'acct') { s.values.acct = ''; s.accountId = null; s.picking = false; s.asel = null; s.acctTried = false; }
+    if (which === 'note') s.values.note = '';
+    if (which === 'bank') s.bankAccountId = null;
+    txsCommit(s);
+    focusField(s, s.q !== '' ? 'none' : 'f-desc');
+    render();
+  }
+  function txsAccount(s, id) {
+    s.has.acct = true; s.accountId = id; s.values.acct = ''; s.picking = false; s.asel = null; s.acctTried = false;
+    focusField(s, 'none');
+    txsCommit(s);
+  }
+  function txsRange(s) {
+    var v = s.values;
+    if (!s.range) { v.amin = v.amt; v.amax = ''; v.amt = ''; s.range = true; focusField(s, v.amin === '' ? 'f-amin' : 'f-amax'); }
+    else { v.amt = v.amin !== '' ? v.amin : v.amax; v.amin = ''; v.amax = ''; s.range = false; focusField(s, 'f-amt'); }
+    txsNow(s);
+  }
+  function txsDirection(s, d) { s.direction = s.direction === d ? null : d; txsNow(s); }
+  acts['txs-x'] = function () { txsClearAll(cur()); };
   acts['txs-retry'] = function () { txsRetry(cur()); };
+  acts['txs-clr'] = function (f) {
+    var s = cur();
+    if (f === 'desc') s.values.desc = '';
+    else { s.values.amt = ''; s.values.amin = ''; s.values.amax = ''; }
+    focusField(s, f === 'desc' ? 'f-desc' : txsAmountId(s));
+    txsNow(s);
+  };
+  acts['txs-range'] = function () { txsRange(cur()); };
+  acts['txs-dir'] = function (d) { var s = cur(); s.direction = d === '' ? null : d; txsNow(s); };
+  acts['txs-add'] = function (which) { txsAdd(cur(), which); };
+  acts['txs-rm'] = function (which) { txsRemove(cur(), which); };
+  acts['txs-bank'] = function (id) { var s = cur(); s.bankAccountId = id; txsNow(s); };
+  acts['txs-acct'] = function () { var s = cur(); s.picking = true; focusField(s, 'f-acct'); render(); };
+  acts['txs-pick'] = function (id) { var s = cur(); txsAccount(s, id); render(); };
+  acts['txs-all'] = function () { go(searchScreen('txsearch', cur())); };
+  /** The words a filter's esc says, and what it does: clear the box, take an empty added filter away, leave, or go back. */
+  function txsEscape(s, el) {
+    var f = el.id.slice(2), date = f === 'from' || f === 'to';
+    if (s.values[f] !== '' || (date && (s.bad[f] || el.validity.badInput))) {
+      return ['clear field', function () {
+        s.values[f] = '';
+        if (date) s.bad[f] = false;
+        focusField(s, el.id);
+        txsNow(s);
+      }];
+    }
+    if ((date && s.values.from === '' && s.values.to === '' && !s.bad.from && !s.bad.to) || f === 'note') {
+      return ['remove filter', function () { txsRemove(s, f === 'note' ? 'note' : 'date'); }];
+    }
+    if (txsAnySet(s)) return ['done typing', function () { s.focus = 'none'; el.blur(); render(); }];
+    return ['back', back];
+  }
+  /** esc in the account box: clear what is typed, else back to the account chosen, else take the filter away. */
+  function txsAcctEscape(s) {
+    if (s.values.acct !== '') return ['clear', function () { s.values.acct = ''; s.asel = null; s.acctTried = false; focusField(s, 'f-acct'); txsNow(s); }];
+    // Changing an account already chosen: esc keeps that one, so the filter is not taken away.
+    if (s.accountId !== null) return ['done typing', function () { s.picking = false; focusField(s, 'none'); render(); }];
+    return ['remove filter', function () { txsRemove(s, 'acct'); }];
+  }
+  /** enter in the account box: the account moved to, else the one whose code is exactly what was typed (411 when 4110 is there too). */
+  function txsAcctEnter(s) {
+    var typedA = s.values.acct.trim();
+    if (!typedA) { txsEnter(s, null); return; }
+    var pick = s.asel !== null && s.amatches[s.asel] ? s.amatches[s.asel] : codeMatches(codedAccounts(), typedA).exact;
+    if (pick) { txsAccount(s, pick.id); render(); return; }
+    s.acctTried = true;
+    render();
+  }
   fieldKeys.txsearch = function (k, el, s) {
-    if (k === 'Enter') { txsEnter(s); return true; }
-    if (k === 'ArrowDown') { if (!txsFailed(s.answer)) txsToList(s); return true; }
-    if (k === 'Escape') { if (s.values.q !== '') txsClear(s); else back(); return true; }
+    if (el.id === 'f-acct') {
+      if (k === 'ArrowDown' || k === 'ArrowUp') {
+        var list = s.amatches;
+        if (list.length) s.asel = s.asel === null ? (k === 'ArrowDown' ? 0 : list.length - 1) : clamp(s.asel + (k === 'ArrowDown' ? 1 : -1), 0, list.length - 1);
+        else if (k === 'ArrowDown' && s.values.acct === '' && !txsFailed(s.answer)) { txsEnter(s, null); return true; }
+        render();
+        return true;
+      }
+      if (k === '/' && s.values.acct === '') { go(searchScreen('txsearch', s)); return true; }
+      if (k === 'Enter') { txsAcctEnter(s); return true; }
+      if (k === 'Escape') { txsAcctEscape(s)[1](); return true; }
+      return false;
+    }
+    var date = el.id === 'f-from' || el.id === 'f-to';
+    if (k === 'Enter') { txsEnter(s, el); return true; }
+    // In a date box the arrows step the day, month or year, as the browser does.
+    if (k === 'ArrowDown' && !date) { if (!txsFailed(s.answer)) txsEnter(s, el); return true; }
+    if (k === 'Escape') { txsEscape(s, el)[1](); return true; }
     return false;
   };
+  /** The filter after the one with the caret, for the legend's tab (the tab key itself is the browser's). */
+  function txsNextFilter(s) {
+    var boxes = [].slice.call(app.querySelectorAll('.tf input, .tf button')).filter(function (x) { return x.offsetParent !== null && !x.classList.contains('off'); });
+    var at = boxes.indexOf($(s.focus));
+    var next = boxes[(at + 1) % boxes.length];
+    if (next) next.focus();
+  }
   keys.txsearch = function (api, s) {
     var add = api.add, a = s.answer, phone = window.innerWidth <= 720;
-    if (s.browse) {
-      if (s.lines) {
-        add('enter', 'open', s.open, { pri: phone ? 5 : 0 });
-        api.sep();
-        listKeys(api, s);
-        api.sep();
-      }
-      add('s', 'edit search', function () { txsEdit(s); }, { pri: 1 });
-      add('esc', 'back', back, { pri: 1 });
+    var el = s.focus === 'none' ? null : $(s.focus);
+    if (el && s.focus === 'f-acct') {
+      var typedA = s.values.acct.trim(), ae = txsAcctEscape(s);
+      if (typedA) add('enter', 'choose account', function () { txsAcctEnter(s); }, { pri: phone ? 5 : 0 });
+      else if (a.kind === 'rows') add('enter', 'choose a result', function () { txsEnter(s, null); }, { pri: phone ? 5 : 0 });
+      if (s.amatches.length) add('↓ ↑', 'accounts', function () {}, { keys: [], pri: 1 });
+      if (!typedA) add('/', 'all codes', function () { go(searchScreen('txsearch', s)); }, { keys: [], pri: 2 });
+      add('esc', ae[0], ae[1]);
       return;
     }
-    // In the box (these keys are typed there; the legend is for clicks, and for a box that has lost the caret). On a
-    // phone the keypad's own search key is enter, so it steps aside before esc does.
+    if (el) {
+      // The caret in a filter: these keys are typed there (the legend is for clicks). On a phone the keypad's own
+      // search key is enter, so it steps aside before esc does.
+      var e2 = txsEscape(s, el);
+      if (txsFailed(a)) add('enter', 'try again', function () { txsRetry(s); }, { pri: phone ? 2 : 0 });
+      else if (a.kind === 'rows') add('enter', 'choose a result', function () { txsEnter(s, el); }, { pri: phone ? 5 : 0 });
+      add('tab', 'next filter', function () { txsNextFilter(s); }, { keys: [], pri: 3, hide: phone });
+      add('esc', e2[0], e2[1]);
+      return;
+    }
     if (txsFailed(a)) add('enter', 'try again', function () { txsRetry(s); }, { pri: phone ? 2 : 0 });
-    else if (a.kind === 'rows') add('enter', 'choose a result', function () { txsToList(s); }, { pri: phone ? 5 : 0 });
-    else if (txsText(s)) add('enter', 'choose a result', function () { txsToList(s); }, { hide: true, hiddenWorks: true });
-    if (!txsFailed(a) && txsText(s)) add('↓', 'choose a result', function () { txsToList(s); }, { keys: ['ArrowDown'], hide: true, hiddenWorks: true });
-    add('esc', s.values.q !== '' ? 'clear search' : 'back', function () { if (s.values.q !== '') txsClear(s); else back(); });
-    if (s.focus !== 'f-q') add('s', 'edit search', function () { txsEdit(s); }, { pri: 1 });
+    else if (s.lines && a.kind === 'rows') add('enter', 'open', s.open, { pri: phone ? 5 : 0 });
+    if (s.lines && a.kind === 'rows') { api.sep(); listKeys(api, s); }
+    api.sep();
+    var fp = phone ? 4 : 1;
+    add('s', 'description', function () { txsFocus(s, 'f-desc'); }, { set: 'filters', pri: fp });
+    add('m', 'amount', function () { txsFocus(s, txsAmountId(s)); }, { set: 'filters', pri: fp });
+    add('d', 'date', function () { if (s.has.date) txsFocus(s, 'f-from'); else txsAdd(s, 'date'); }, { set: 'filters', pri: fp });
+    add('c', 'account', function () { s.has.acct = true; s.picking = true; txsFocus(s, 'f-acct'); }, { set: 'filters', pri: fp });
+    add('n', 'note or question', function () { if (s.has.note) txsFocus(s, 'f-note'); else txsAdd(s, 'note'); }, { set: 'filters', pri: fp });
+    if (txsBanks()) add('b', 'bank account', function () { txsBank(s); }, { set: 'filters', pri: fp });
+    add('o', 'money out', function () { txsDirection(s, 'out'); }, { set: 'out / in', pri: 4 });
+    add('i', 'money in', function () { txsDirection(s, 'in'); }, { set: 'out / in', pri: 4 });
+    add('r', s.range ? 'exact' : 'range', function () { txsRange(s); }, { pri: 5 });
+    add('/', 'all codes', function () { go(searchScreen('txsearch', s)); }, { pri: 5 });
+    if (txsAnySet(s) || txsAnyOpen(s)) add('x', 'clear all', function () { txsClearAll(s); }, { pri: 1 });
+    add('esc', 'back', back, { pri: 1 });
   };
 
   /** An account of the chart with nothing in it, opened from search on home: it gets no square until a line is filed under it. */

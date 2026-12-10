@@ -297,11 +297,51 @@
   .lr.sr.u { --hue-ink: oklch(var(--hue-l) var(--hue-c) var(--h)); }
   .lr.sr.u.on { background: var(--hue-ink); }
   .lr.sr.on .sw { border-color: var(--paper); }
-  /* search transactions: the box rule is heavier while typing (drawn inside, so nothing under it moves) */
+  /* search transactions: the heading with its count, then the filters, pinned above the results. A filter's rule is
+     heavier while the caret is in it, and while it holds something refused (drawn inside, so nothing under it moves). */
   .lst.txs { --lcols: 7rem minmax(0, 1fr) 15rem 8rem; }
-  .lst.txs .sbar { align-items: center; }
-  .lst.txs.typing .sbar { box-shadow: inset 0 -1px 0 var(--ink); }
-  .lst.txs .sbar .cb-x { min-width: 2.2rem; }
+  .txh { flex: none; display: flex; flex-wrap: wrap; align-items: baseline; gap: .2rem 2ch; margin-bottom: .9rem; }
+  .txh .ttl { flex: 1 0 auto; margin: 0; white-space: nowrap; }
+  .txh .txr { flex: none; display: flex; align-items: baseline; gap: 2ch; margin-left: auto; }
+  .txh .sc { font: 400 .74rem/1 var(--mono); color: var(--grey); white-space: nowrap; }
+  .tf { flex: none; padding-bottom: .75rem; border-bottom: 1px solid var(--ink); }
+  .tfr { display: grid; grid-template-columns: minmax(0, 1fr) 15rem auto; column-gap: 2.4ch; align-items: start; }
+  .tfr .tfl { height: 1.15rem; align-items: center; }
+  .tff, .tfo { min-width: 0; }
+  .tfl { display: flex; align-items: baseline; justify-content: space-between; gap: 1.2ch; }
+  .tfl .cb-x { padding: 0 .6ch; margin-right: -.6ch; }
+  .tfi { display: flex; align-items: center; gap: 1ch; margin-top: .25rem; border-bottom: 1px solid var(--ink); }
+  .tfi:focus-within, .tfi.bad { box-shadow: inset 0 -1px 0 var(--ink); }
+  .tin { flex: 1 1 0; min-width: 0; padding: .1rem 0 .3rem; font-size: 1.05rem; line-height: 1.3; }
+  .tin[type="date"] { font: 400 .95rem/1.3 var(--mono); }
+  .tin[type="date"]::-webkit-datetime-edit-month-field:focus, .tin[type="date"]::-webkit-datetime-edit-day-field:focus,
+  .tin[type="date"]::-webkit-datetime-edit-year-field:focus { background: var(--ink); color: var(--paper); }
+  .tfi .cb-x { min-width: 2.2rem; text-align: center; }
+  .tfi .cb-x.off { visibility: hidden; }
+  .tfi .to { flex: none; font: 400 .78rem/1 var(--mono); color: var(--grey); }
+  .tdir .pick { flex-wrap: nowrap; margin-top: .25rem; }
+  .tdir .pick button { padding-top: .3rem; padding-bottom: .3rem; }
+  .tfx { display: flex; flex-wrap: wrap; align-items: flex-start; gap: .9rem 3ch; margin-top: .9rem; }
+  .tfo { flex: 0 1 auto; }
+  .tfo.wide { flex-basis: 100%; }
+  .tnote { flex: 1 1 18rem; }
+  .tdates { display: flex; gap: 2ch; flex-wrap: wrap; }
+  .tdates label { display: block; min-width: 0; }
+  .tdates .lbl { display: block; margin-top: .15rem; font-size: .66rem; }
+  .tfo .pick { margin-top: .35rem; }
+  .tchosen { display: inline-flex; align-items: center; gap: .9ch; max-width: 100%; margin-top: .35rem; padding: .15rem .9ch; border: 1px solid var(--ink); font-weight: 700; }
+  .tchosen span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  button.tchosen:hover { background: var(--ink); color: var(--paper); }
+  button.tchosen:hover .sw { border-color: var(--paper); background: var(--paper); }
+  .tchosen.now { border-color: transparent; padding-left: 0; }
+  .tacct .acctrow { margin-top: .25rem; }
+  .tacct .acctrow .tfi { flex: 1 1 0; min-width: 0; margin-top: 0; }
+  .tadd { display: flex; flex-wrap: wrap; gap: .4rem 2.6ch; margin-top: .8rem; }
+  .tadd button { display: inline-flex; align-items: baseline; font: 400 .78rem/1.5 var(--mono); color: var(--grey); }
+  .tadd button b { border: 1px solid var(--ink); padding: 0 .7ch; margin-right: .9ch; color: var(--ink); }
+  .tadd button:hover { color: var(--ink); }
+  .tadd button:hover b { background: var(--ink); color: var(--paper); }
+  .tadd .ph { display: none; }
   .lst.txs .sumbar { font: 400 .9rem/1.5 var(--read); }
   .lr.tx .pl { display: flex; align-items: center; min-width: 0; font-size: .86rem; }
   .lr.tx .pl .sw { flex: none; }
@@ -592,8 +632,17 @@
     /* search transactions on a phone: no column headings, and each line in three rows (text and amount, place and date, bank account) */
     .lst.txs .ttl { font-size: 1.3rem; }
     .lst.txs .lcols { display: none; }
-    .lst.txs .sbar input::placeholder { font: 400 1rem/1.3 var(--read); }
-    .lst.txs.more .sbar .sc { display: none; }
+    .lst.txs.more .txh .sc { display: none; }
+    .txh { margin-bottom: .5rem; }
+    /* the filters stacked: description, amount, then the three directions on one line without their label */
+    .tfr { grid-template-columns: minmax(0, 1fr); row-gap: .55rem; }
+    .tdir .tfl { display: none; }
+    .tdir .pick { margin-top: 0; }
+    .tfx { margin-top: .6rem; gap: .6rem 2ch; }
+    .tadd { margin-top: .6rem; gap: .4rem .8ch; }
+    .tadd button { border: 1px solid var(--ink); padding: .2rem .9ch; color: var(--ink); }
+    .tadd button b, .tadd .wd { display: none; }
+    .tadd .ph { display: inline; }
     .lst.txs .lr.tx { height: 4.1rem; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "st m" "pl d" "q q"; row-gap: .15rem; align-content: center; }
     .lr.tx .s2 { display: contents; }
     .lr.tx .st { grid-area: st; }
@@ -661,6 +710,7 @@
 <script src="vendor/sortablejs/Sortable.min.js"></script>
 <script src="vendor/qrcode-generator/qrcode.js"></script>
 <script src="books.js"></script>
+<script src="search-filters.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

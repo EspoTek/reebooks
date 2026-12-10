@@ -1,0 +1,12 @@
+node_modules/
+.DS_Store
+
+# Local data: the owner's real bank statements, the accountant's ledger, a dev server's database
+# and its secret key. Never commit.
+.dev/
+*.sqlite
+*.sqlite-wal
+*.sqlite-shm
+
+# Build output
+dist/

@@ -1,0 +1,16 @@
+[Unit]
+Description=reebooks database copy for the box's backup
+# The box's own failure notice (REEBOOKS_FAILURE_UNIT in the site config), filled in by deploy.sh.
+OnFailure=@FAILURE_UNIT@
+
+[Service]
+Type=oneshot
+User=reebooks
+Group=reebooks
+EnvironmentFile=/etc/reebooks/env
+ExecStart=/opt/reebooks/node/bin/node /opt/reebooks/app/backup.mjs nightly
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+ReadWritePaths=/var/lib/reebooks

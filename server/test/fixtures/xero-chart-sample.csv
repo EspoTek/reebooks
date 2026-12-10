@@ -1,0 +1,13 @@
+*Code,Report Code,*Name,Reporting Name,*Type,*Tax Code,Description,Dashboard,Expense Claims,Enable Payments,Balance
+,ASS,Paypal,,Bank,BAS Excluded,,No,No,No,
+,ASS,Cash at Bank,,Bank,BAS Excluded,,No,No,No,
+199,REV.INV.INT,Interest Received,,Other Income,GST Free Income,Non-Trading Income,No,No,No,
+230,REV.TRA,Sales,,Revenue,GST on Income,Trading Accounts,No,No,No,
+270,EXP.COS.PUR,Purchases,,Direct Costs,GST on Expenses,Trading Accounts,No,No,No,
+309,EXP,Bank Charges,,Expense,BAS Excluded,Overhead Expenses,No,No,No,
+396,EXP,"Magazines, Journals & Periodicals",,Expense,GST on Expenses,Overhead Expenses,No,Yes,No,
+411,EXP,Postage,,Expense,GST on Expenses,Overhead Expenses,No,Yes,No,
+433,EXP.EMP.WAG,Salaries & Wages,,Expense,BAS Excluded,Overhead Expenses,No,Yes,No,
+50103,EQU.DRA.1,Drawings - Alex Example,Drawings,Equity,BAS Excluded,Funds drawn from partnership by this partner,No,No,No,
+883,LIA.CUR.PAY.TRA,Trade Creditors,,Accounts Payable,BAS Excluded,"Xero system account, no manual journals allowed. Outstanding invoices the partnership has received from suppliers but has not yet paid at balance date",No,No,No,
+892,LIA.CUR.TAX.GST,Provision for GST,,GST,BAS Excluded,Tax Accounts,No,No,No,

@@ -1,0 +1,22 @@
+[Unit]
+Description=reebooks server
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=reebooks
+Group=reebooks
+EnvironmentFile=/etc/reebooks/env
+# Meant for a small box shared with other services: keep Node's heap and the whole service bounded.
+ExecStart=/opt/reebooks/node/bin/node --max-old-space-size=192 /opt/reebooks/app/server/dist/server.mjs
+Restart=on-failure
+RestartSec=5
+MemoryMax=320M
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+ReadWritePaths=/var/lib/reebooks
+
+[Install]
+WantedBy=multi-user.target

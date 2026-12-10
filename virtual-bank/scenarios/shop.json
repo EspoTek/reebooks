@@ -1,0 +1,1133 @@
+{
+  "token": "up:demo:virtual-bank-shop",
+  "customer": {
+    "id": "737783ab-6202-4ec8-80ef-40aa9f5966a8",
+    "displayName": "Sam"
+  },
+  "account": {
+    "id": "d02846bf-4a7c-4136-984c-c60f69b4f618",
+    "displayName": "Shop account",
+    "accountType": "TRANSACTIONAL",
+    "ownershipType": "INDIVIDUAL",
+    "createdAt": "2026-08-03T10:12:00+10:00",
+    "openingBalance": 425000
+  },
+  "start": "2026-09-21T08:00:00+10:00",
+  "transactions": [
+    {
+      "id": "18dc93b6-ad24-4c8a-8a59-86993ff353ae",
+      "createdAt": "2026-09-21T09:12:00+10:00",
+      "rawText": "COASTLINE COFFEE BRUNSWICK",
+      "description": "Coastline Coffee",
+      "message": null,
+      "transactionType": "Purchase",
+      "amount": -520,
+      "foreignAmount": null,
+      "card": {
+        "method": "CONTACTLESS",
+        "cardNumberSuffix": "4821"
+      },
+      "settles": {
+        "at": "2026-09-22T03:05:00+10:00",
+        "amount": -520
+      },
+      "vanishesAt": null
+    },
+    {
+      "id": "ffc3aaaf-63b2-445a-99dd-404d98a099ba",
+      "createdAt": "2026-09-21T10:40:00+10:00",
+      "rawText": null,
+      "description": "Mia Kowalski",
+      "message": "PS4 Pro + 2 pads",
+      "transactionType": null,
+      "amount": -26000,
+      "foreignAmount": null,
+      "card": null,
+      "settles": {
+        "at": "2026-09-21T10:40:00+10:00",
+        "amount": -26000
+      },
+      "vanishesAt": null
+    },
+    {
+      "id": "cef0aca0-ec8e-4f25-98ab-6155616552f9",
+      "createdAt": "2026-09-21T13:15:00+10:00",
+      "rawText": "PIXEL POST BRUNSWICK",
+      "description": "Pixel Post",
+      "message": null,
+      "transactionType": "Purchase",
+      "amount": -3895,
+      "foreignAmount": null,
+      "card": {
+        "method": "CONTACTLESS",
+        "cardNumberSuffix": "4821"
+      },
+      "settles": {
+        "at": "2026-09-23T02:40:00+10:00",
+        "amount": -3895
+      },
+      "vanishesAt": null
+    },
+    {
+      "id": "6a13d28a-ef03-4e85-b1a2-65b9713e0198",
+      "createdAt": "2026-09-21T15:02:00+10:00",
+      "rawText": null,
+      "description": "Hamish Doyle",
+      "message": "Switch OLED order 1041",
+      "transactionType": null,
+      "amount": 37900,
+      "foreignAmount": null,
+      "card": null,
+      "settles": {
+        "at": "2026-09-21T15:02:00+10:00",
+        "amount": 37900
+      },
+      "vanishesAt": null
+    },
+    {
+      "id": "0505782f-b560-44de-b928-f15f743a1253",
+      "createdAt": "2026-09-22T08:30:00+10:00",
+      "rawText": "TRADELOOP PAYOUT TL-88213",
+      "description": "Tradeloop",
+      "message": null,
+      "transactionType": null,
+      "amount": 124360,
+      "foreignAmount": null,
+      "card": null,
+      "settles": {
+        "at": "2026-09-22T08:30:00+10:00",
+        "amount": 124360
+      },
+      "vanishesAt": null
+    },
+    {
+      "id": "ce96434e-a1b6-4ae0-85f6-17cfb0f7ab90",
+      "createdAt": "2026-09-22T11:20:00+10:00",
+      "rawText": "BAYSIDE PACKAGING CO CHELTENHAM",
+      "description": "Bayside Packaging",
+      "message": null,
+      "transactionType": "Purchase",
+      "amount": -14630,
+      "foreignAmount": null,
+      "card": {
+        "method": "ECOMMERCE",
+        "cardNumberSuffix": "4821"
+      },
+      "settles": {
+        "at": "2026-09-24T03:15:00+10:00",
+        "amount": -14630
+      },
+      "vanishesAt": null
+    },
+    {
+      "id": "f1490119-f10d-4b70-a199-25f2bf3624b6",
+      "createdAt": "2026-09-22T14:45:00+10:00",
+      "rawText": "RETROPARTSDIRECT.COM SHENZHEN CN",
+      "description": "Retro Parts Direct",
+      "message": null,
+      "transactionType": "Purchase",
+      "amount": -9127,
+      "foreignAmount": {
+        "currencyCode": "USD",
+        "value": "-59.80",
+        "valueInBaseUnits": -5980
+      },
+      "card": {
+        "method": "ECOMMERCE",
+        "cardNumberSuffix": "4821"
+      },
+      "settles": {
+        "at": "2026-09-25T04:10:00+10:00",
+        "amount": -9127
+      },
+      "vanishesAt": null
+    },
+    {
+      "id": "32528fb1-7dc8-4ef7-9be4-e74ac07e4ab8",
+      "createdAt": "2026-09-22T16:30:00+10:00",
+      "rawText": null,
+      "description": "Grace Liang",
+      "message": "N64 + Mario Kart",
+      "transactionType": null,
+      "amount": 18500,
+      "foreignAmount": null,
+      "card": null,
+      "settles": {
+        "at": "2026-09-22T16:30:00+10:00",
+        "amount": 18500
+      },
+      "vanishesAt": null
+    },
+    {
+      "id": "88b9cd2a-b1b1-44d1-a1c3-d0d00eb67199",
+      "createdAt": "2026-09-23T09:05:00+10:00",
+      "rawText": "COASTLINE COFFEE BRUNSWICK",
+      "description": "Coastline Coffee",
+      "message": null,
+      "transactionType": "Purchase",
+      "amount": -480,
+      "foreignAmount": null,
+      "card": {
+        "method": "CONTACTLESS",
+        "cardNumberSuffix": "4821"
+      },
+      "settles": {
+        "at": "2026-09-24T03:05:00+10:00",
+        "amount": -480
+      },
+      "vanishesAt": null
+    },
+    {
+      "id": "6dd706cc-94ea-4c86-a664-8f3010930123",
+      "createdAt": "2026-09-23T12:00:00+10:00",
+      "rawText": null,
+      "description": "Tomas Reyes",
+      "message": "Xbox Series S trade-in",
+      "transactionType": null,
+      "amount": -21000,
+      "foreignAmount": null,
+      "card": null,
+      "settles": {
+        "at": "2026-09-23T12:00:00+10:00",
+        "amount": -21000
+      },
+      "vanishesAt": null
+    },
+    {
+      "id": "c0a7998f-85e8-4598-b20e-56cf18ad9f7e",
+      "createdAt": "2026-09-23T17:20:00+10:00",
+      "rawText": "FUEL STOP 214 BRUNSWICK",
+      "description": "Fuel Stop",
+      "message": null,
+      "transactionType": "Purchase",
+      "amount": -10000,
+      "foreignAmount": null,
+      "card": {
+        "method": "CARD_PIN",
+        "cardNumberSuffix": "4821"
+      },
+      "settles": {
+        "at": "2026-09-25T03:30:00+10:00",
+        "amount": -6340
+      },
+      "vanishesAt": null
+    },
+    {
+      "id": "72f47b13-fc75-4de8-ab79-052a4cb91f91",
+      "createdAt": "2026-09-24T10:10:00+10:00",
+      "rawText": "SQUARELINE AU SETTLEMENT",
+      "description": "Squareline",
+      "message": null,
+      "transactionType": null,
+      "amount": 61245,
+      "foreignAmount": null,
+      "card": null,
+      "settles": {
+        "at": "2026-09-24T10:10:00+10:00",
+        "amount": 61245
+      },
+      "vanishesAt": null
+    },
+    {
+      "id": "a546b725-1e83-4d9d-8be9-ac5662bdf248",
+      "createdAt": "2026-09-24T11:35:00+10:00",
+      "rawText": "NORTHSIDE ELECTRONICS COBURG",
+      "description": "Northside Electronics",
+      "message": null,
+      "transactionType": "Purchase",
+      "amount": -2750,
+      "foreignAmount": null,
+      "card": {
+        "method": "CONTACTLESS",
+        "cardNumberSuffix": "4821"
+      },
+      "settles": {
+        "at": "2026-09-25T02:50:00+10:00",
+        "amount": -2750
+      },
+      "vanishesAt": null
+    },
+    {
+      "id": "1ee0a773-acd6-4db6-9f34-bad910f871a1",
+      "createdAt": "2026-09-24T15:50:00+10:00",
+      "rawText": null,
+      "description": "Oscar Feld",
+      "message": "GBA SP pickup",
+      "transactionType": null,
+      "amount": 9500,
+      "foreignAmount": null,
+      "card": null,
+      "settles": {
+        "at": "2026-09-24T15:50:00+10:00",
+        "amount": 9500
+      },
+      "vanishesAt": null
+    },
+    {
+      "id": "f2f905a6-1f74-4ff0-9464-d1b73a7c1375",
+      "createdAt": "2026-09-25T09:40:00+10:00",
+      "rawText": null,
+      "description": "Citypower Energy",
+      "message": null,
+      "transactionType": "BPAY Payment",
+      "amount": -21235,
+      "foreignAmount": null,
+      "card": null,
+      "settles": {
+        "at": "2026-09-25T09:40:00+10:00",
+        "amount": -21235
+      },
+      "vanishesAt": null
+    },
+    {
+      "id": "518e2398-2231-4116-8190-e9e5f6c2e574",
+      "createdAt": "2026-09-25T13:05:00+10:00",
+      "rawText": "GRIDLINE ADS SYDNEY",
+      "description": "Gridline Ads",
+      "message": null,
+      "transactionType": "Purchase",
+      "amount": -6000,
+      "foreignAmount": null,
+      "card": {
+        "method": "CARD_ON_FILE",
+        "cardNumberSuffix": "4821"
+      },
+      "settles": {
+        "at": "2026-09-27T04:00:00+10:00",
+        "amount": -6000
+      },
+      "vanishesAt": null
+    },
+    {
+      "id": "67b5949c-a058-4325-95d5-60140546b8a0",
+      "createdAt": "2026-09-25T16:00:00+10:00",
+      "rawText": null,
+      "description": "Lucy Tran",
+      "message": "Wages wk ending 27 Sep",
+      "transactionType": null,
+      "amount": -42000,
+      "foreignAmount": null,
+      "card": null,
+      "settles": {
+        "at": "2026-09-25T16:00:00+10:00",
+        "amount": -42000
+      },
+      "vanishesAt": null
+    },
+    {
+      "id": "b3aa0f92-3015-480f-8e5d-c747a4cb86e8",
+      "createdAt": "2026-09-26T10:20:00+10:00",
+      "rawText": null,
+      "description": "Zara Okafor",
+      "message": "PS5 digital order 1047",
+      "transactionType": null,
+      "amount": 49500,
+      "foreignAmount": null,
+      "card": null,
+      "settles": {
+        "at": "2026-09-26T10:20:00+10:00",
+        "amount": 49500
+      },
+      "vanishesAt": null
+    },
+    {
+      "id": "ae9da658-050b-4213-95a1-38b3f7cb8f5a",
+      "createdAt": "2026-09-26T12:45:00+10:00",
+      "rawText": "CITYWIDE VAN HIRE PRESTON",
+      "description": "Citywide Van Hire",
+      "message": null,
+      "transactionType": "Purchase",
+      "amount": -30000,
+      "foreignAmount": null,
+      "card": {
+        "method": "CARD_PIN",
+        "cardNumberSuffix": "4821"
+      },
+      "settles": null,
+      "vanishesAt": "2026-09-29T06:00:00+10:00"
+    },
+    {
+      "id": "d8d8192b-c1d8-4cb9-ba05-bcd88989388f",
+      "createdAt": "2026-09-26T12:50:00+10:00",
+      "rawText": "CITYWIDE VAN HIRE PRESTON",
+      "description": "Citywide Van Hire",
+      "message": null,
+      "transactionType": "Purchase",
+      "amount": -8900,
+      "foreignAmount": null,
+      "card": {
+        "method": "CARD_PIN",
+        "cardNumberSuffix": "4821"
+      },
+      "settles": {
+        "at": "2026-09-28T03:20:00+10:00",
+        "amount": -8900
+      },
+      "vanishesAt": null
+    },
+    {
+      "id": "44081a29-d3e4-4398-9296-e9547a7ef0e9",
+      "createdAt": "2026-09-27T11:15:00+10:00",
+      "rawText": null,
+      "description": "Lucy Tran",
+      "message": "Bought 3x GameCube controllers",
+      "transactionType": null,
+      "amount": -4500,
+      "foreignAmount": null,
+      "card": null,
+      "settles": {
+        "at": "2026-09-27T11:15:00+10:00",
+        "amount": -4500
+      },
+      "vanishesAt": null
+    },
+    {
+      "id": "ffad4acf-8132-4b05-8558-2cce28c1e9ed",
+      "createdAt": "2026-09-27T14:30:00+10:00",
+      "rawText": "TRADELOOP PAYOUT TL-88502",
+      "description": "Tradeloop",
+      "message": null,
+      "transactionType": null,
+      "amount": 88410,
+      "foreignAmount": null,
+      "card": null,
+      "settles": {
+        "at": "2026-09-27T14:30:00+10:00",
+        "amount": 88410
+      },
+      "vanishesAt": null
+    },
+    {
+      "id": "d4bedd58-4ed8-4eac-ade2-2342850fddfd",
+      "createdAt": "2026-09-28T09:00:00+10:00",
+      "rawText": "COASTLINE COFFEE BRUNSWICK",
+      "description": "Coastline Coffee",
+      "message": null,
+      "transactionType": "Purchase",
+      "amount": -520,
+      "foreignAmount": null,
+      "card": {
+        "method": "CONTACTLESS",
+        "cardNumberSuffix": "4821"
+      },
+      "settles": {
+        "at": "2026-09-29T03:05:00+10:00",
+        "amount": -520
+      },
+      "vanishesAt": null
+    },
+    {
+      "id": "934f0d4e-dcad-4b92-94c7-43f2b49a3053",
+      "createdAt": "2026-09-28T10:30:00+10:00",
+      "rawText": null,
+      "description": "Ben Whitlock",
+      "message": "Wii U bundle, 3 games",
+      "transactionType": null,
+      "amount": -15000,
+      "foreignAmount": null,
+      "card": null,
+      "settles": {
+        "at": "2026-09-28T10:30:00+10:00",
+        "amount": -15000
+      },
+      "vanishesAt": null
+    },
+    {
+      "id": "10818cc7-2e42-477f-8bd9-f802329e7b63",
+      "createdAt": "2026-09-28T13:40:00+10:00",
+      "rawText": "PIXEL POST BRUNSWICK",
+      "description": "Pixel Post",
+      "message": null,
+      "transactionType": "Purchase",
+      "amount": -5410,
+      "foreignAmount": null,
+      "card": {
+        "method": "CONTACTLESS",
+        "cardNumberSuffix": "4821"
+      },
+      "settles": {
+        "at": "2026-09-30T02:40:00+10:00",
+        "amount": -5410
+      },
+      "vanishesAt": null
+    },
+    {
+      "id": "22c200c8-8a6a-49fa-8cd3-b96193711c09",
+      "createdAt": "2026-09-29T08:55:00+10:00",
+      "rawText": "BOLT SELF STORAGE PRESTON",
+      "description": "Bolt Self Storage",
+      "message": null,
+      "transactionType": "Purchase",
+      "amount": -12900,
+      "foreignAmount": null,
+      "card": {
+        "method": "CARD_ON_FILE",
+        "cardNumberSuffix": "4821"
+      },
+      "settles": {
+        "at": "2026-10-05T03:45:00+11:00",
+        "amount": -12900
+      },
+      "vanishesAt": null
+    },
+    {
+      "id": "6baff74d-9ec5-4fe5-9ba5-4de20bb1a613",
+      "createdAt": "2026-09-29T11:25:00+10:00",
+      "rawText": null,
+      "description": "Noah Petrakis",
+      "message": "Order 1052 Steam Deck",
+      "transactionType": null,
+      "amount": 54000,
+      "foreignAmount": null,
+      "card": null,
+      "settles": {
+        "at": "2026-09-29T11:25:00+10:00",
+        "amount": 54000
+      },
+      "vanishesAt": null
+    },
+    {
+      "id": "800d9bfe-e711-4c7f-9c0d-ba25b5591022",
+      "createdAt": "2026-09-29T15:10:00+10:00",
+      "rawText": "MAINLINE HARDWARE BRUNSWICK",
+      "description": "Mainline Hardware",
+      "message": null,
+      "transactionType": "Purchase",
+      "amount": -4285,
+      "foreignAmount": null,
+      "card": {
+        "method": "CONTACTLESS",
+        "cardNumberSuffix": "4821"
+      },
+      "settles": {
+        "at": "2026-09-30T03:30:00+10:00",
+        "amount": -4285
+      },
+      "vanishesAt": null
+    },
+    {
+      "id": "015450ee-3476-48f0-b747-a04b9459d895",
+      "createdAt": "2026-09-30T09:45:00+10:00",
+      "rawText": "SQUARELINE AU SETTLEMENT",
+      "description": "Squareline",
+      "message": null,
+      "transactionType": null,
+      "amount": 73320,
+      "foreignAmount": null,
+      "card": null,
+      "settles": {
+        "at": "2026-09-30T09:45:00+10:00",
+        "amount": 73320
+      },
+      "vanishesAt": null
+    },
+    {
+      "id": "0dba5f01-0bfa-4ffe-a92a-33b80db25e60",
+      "createdAt": "2026-09-30T12:15:00+10:00",
+      "rawText": "SHOPWAVE* SUBSCRIPTION OTTAWA CA",
+      "description": "Shopwave",
+      "message": null,
+      "transactionType": "Purchase",
+      "amount": -6194,
+      "foreignAmount": {
+        "currencyCode": "USD",
+        "value": "-39.00",
+        "valueInBaseUnits": -3900
+      },
+      "card": {
+        "method": "CARD_ON_FILE",
+        "cardNumberSuffix": "4821"
+      },
+      "settles": {
+        "at": "2026-10-02T04:20:00+10:00",
+        "amount": -6194
+      },
+      "vanishesAt": null
+    },
+    {
+      "id": "1cdcf627-410d-43f9-a987-87e93b20f1b1",
+      "createdAt": "2026-09-30T16:40:00+10:00",
+      "rawText": null,
+      "description": "Ella Brennan",
+      "message": "SNES + 4 carts",
+      "transactionType": null,
+      "amount": -17500,
+      "foreignAmount": null,
+      "card": null,
+      "settles": {
+        "at": "2026-09-30T16:40:00+10:00",
+        "amount": -17500
+      },
+      "vanishesAt": null
+    },
+    {
+      "id": "f3fd1b3f-3712-4d5a-81de-415f4ced847c",
+      "createdAt": "2026-10-01T10:05:00+10:00",
+      "rawText": null,
+      "description": "Jack Moretti",
+      "message": "Deposit PS5 Pro hold",
+      "transactionType": null,
+      "amount": 10000,
+      "foreignAmount": null,
+      "card": null,
+      "settles": {
+        "at": "2026-10-01T10:05:00+10:00",
+        "amount": 10000
+      },
+      "vanishesAt": null
+    },
+    {
+      "id": "55a6df07-20f4-4958-8d17-0aaed6715f29",
+      "createdAt": "2026-10-01T11:50:00+10:00",
+      "rawText": "RETROPARTSDIRECT.COM SHENZHEN CN",
+      "description": "Retro Parts Direct",
+      "message": null,
+      "transactionType": "Purchase",
+      "amount": -4866,
+      "foreignAmount": {
+        "currencyCode": "USD",
+        "value": "-31.90",
+        "valueInBaseUnits": -3190
+      },
+      "card": {
+        "method": "ECOMMERCE",
+        "cardNumberSuffix": "4821"
+      },
+      "settles": {
+        "at": "2026-10-03T04:10:00+10:00",
+        "amount": -4866
+      },
+      "vanishesAt": null
+    },
+    {
+      "id": "8287898c-4d96-4e68-bd1c-120859353604",
+      "createdAt": "2026-10-01T14:20:00+10:00",
+      "rawText": "BAYSIDE PACKAGING CO CHELTENHAM",
+      "description": "Bayside Packaging",
+      "message": null,
+      "transactionType": "Purchase",
+      "amount": -8800,
+      "foreignAmount": null,
+      "card": {
+        "method": "ECOMMERCE",
+        "cardNumberSuffix": "4821"
+      },
+      "settles": {
+        "at": "2026-10-02T03:15:00+10:00",
+        "amount": -8800
+      },
+      "vanishesAt": null
+    },
+    {
+      "id": "53e743df-dc6b-4b7c-bb7b-9359b3081c83",
+      "createdAt": "2026-10-02T09:30:00+10:00",
+      "rawText": null,
+      "description": "Lucy Tran",
+      "message": "Wages wk ending 4 Oct",
+      "transactionType": null,
+      "amount": -42000,
+      "foreignAmount": null,
+      "card": null,
+      "settles": {
+        "at": "2026-10-02T09:30:00+10:00",
+        "amount": -42000
+      },
+      "vanishesAt": null
+    },
+    {
+      "id": "2658b26e-0e4e-4a03-8aa6-4d18bc6ed666",
+      "createdAt": "2026-10-02T13:00:00+10:00",
+      "rawText": "TRADELOOP PAYOUT TL-88917",
+      "description": "Tradeloop",
+      "message": null,
+      "transactionType": null,
+      "amount": 131075,
+      "foreignAmount": null,
+      "card": null,
+      "settles": {
+        "at": "2026-10-02T13:00:00+10:00",
+        "amount": 131075
+      },
+      "vanishesAt": null
+    },
+    {
+      "id": "a0b31422-101d-491e-80b2-833583ddf953",
+      "createdAt": "2026-10-02T15:30:00+10:00",
+      "rawText": "COASTLINE COFFEE BRUNSWICK",
+      "description": "Coastline Coffee",
+      "message": null,
+      "transactionType": "Purchase",
+      "amount": -960,
+      "foreignAmount": null,
+      "card": {
+        "method": "CONTACTLESS",
+        "cardNumberSuffix": "4821"
+      },
+      "settles": {
+        "at": "2026-10-03T03:05:00+10:00",
+        "amount": -960
+      },
+      "vanishesAt": null
+    },
+    {
+      "id": "d861babb-3d15-4ca4-a6f3-e8c474050466",
+      "createdAt": "2026-10-03T10:45:00+10:00",
+      "rawText": null,
+      "description": "Ruby Ashworth",
+      "message": "DS Lite x2 order 1058",
+      "transactionType": null,
+      "amount": 13000,
+      "foreignAmount": null,
+      "card": null,
+      "settles": {
+        "at": "2026-10-03T10:45:00+10:00",
+        "amount": 13000
+      },
+      "vanishesAt": null
+    },
+    {
+      "id": "4399d6c5-0f36-4dbb-b6c8-6a3bba1d01ee",
+      "createdAt": "2026-10-03T23:50:00+10:00",
+      "rawText": "PIXEL POST 24HR LOCKER BRUNSWICK",
+      "description": "Pixel Post",
+      "message": null,
+      "transactionType": "Purchase",
+      "amount": -1240,
+      "foreignAmount": null,
+      "card": {
+        "method": "CONTACTLESS",
+        "cardNumberSuffix": "4821"
+      },
+      "settles": {
+        "at": "2026-10-05T02:30:00+11:00",
+        "amount": -1240
+      },
+      "vanishesAt": null
+    },
+    {
+      "id": "41619b22-41de-48ea-909f-29d24c9dab7b",
+      "createdAt": "2026-10-04T11:00:00+11:00",
+      "rawText": null,
+      "description": "Leo Nakamura",
+      "message": "PSP 3000 + charger",
+      "transactionType": null,
+      "amount": -7000,
+      "foreignAmount": null,
+      "card": null,
+      "settles": {
+        "at": "2026-10-04T11:00:00+11:00",
+        "amount": -7000
+      },
+      "vanishesAt": null
+    },
+    {
+      "id": "4ff69e17-f1b5-45d5-bd41-58a23f2d99f5",
+      "createdAt": "2026-10-05T09:10:00+11:00",
+      "rawText": "COASTLINE COFFEE BRUNSWICK",
+      "description": "Coastline Coffee",
+      "message": null,
+      "transactionType": "Purchase",
+      "amount": -520,
+      "foreignAmount": null,
+      "card": {
+        "method": "CONTACTLESS",
+        "cardNumberSuffix": "4821"
+      },
+      "settles": {
+        "at": "2026-10-06T03:05:00+11:00",
+        "amount": -520
+      },
+      "vanishesAt": null
+    },
+    {
+      "id": "4c11b9bf-6b50-4100-aad1-8dd1cd35525c",
+      "createdAt": "2026-10-05T10:00:00+11:00",
+      "rawText": null,
+      "description": "Brunswick Shopfronts Pty Ltd",
+      "message": "Rent October shop 4",
+      "transactionType": null,
+      "amount": -180000,
+      "foreignAmount": null,
+      "card": null,
+      "settles": {
+        "at": "2026-10-05T10:00:00+11:00",
+        "amount": -180000
+      },
+      "vanishesAt": null
+    },
+    {
+      "id": "eae837a7-d306-4561-a878-b9913d499e0d",
+      "createdAt": "2026-10-05T14:25:00+11:00",
+      "rawText": "NORTHSIDE ELECTRONICS COBURG",
+      "description": "Northside Electronics",
+      "message": null,
+      "transactionType": "Purchase",
+      "amount": -6315,
+      "foreignAmount": null,
+      "card": {
+        "method": "CONTACTLESS",
+        "cardNumberSuffix": "4821"
+      },
+      "settles": {
+        "at": "2026-10-06T02:50:00+11:00",
+        "amount": -6315
+      },
+      "vanishesAt": null
+    },
+    {
+      "id": "7d9f69e8-b5bb-4140-ba88-8efff68da2f0",
+      "createdAt": "2026-10-06T09:50:00+11:00",
+      "rawText": "SQUARELINE AU SETTLEMENT",
+      "description": "Squareline",
+      "message": null,
+      "transactionType": null,
+      "amount": 49830,
+      "foreignAmount": null,
+      "card": null,
+      "settles": {
+        "at": "2026-10-06T09:50:00+11:00",
+        "amount": 49830
+      },
+      "vanishesAt": null
+    },
+    {
+      "id": "5809ab31-2ba5-4614-83e9-788a60540fb4",
+      "createdAt": "2026-10-06T12:10:00+11:00",
+      "rawText": "RETROPARTSDIRECT.COM SHENZHEN CN",
+      "description": "Retro Parts Direct",
+      "message": null,
+      "transactionType": "Purchase",
+      "amount": 1830,
+      "foreignAmount": {
+        "currencyCode": "USD",
+        "value": "12.00",
+        "valueInBaseUnits": 1200
+      },
+      "card": {
+        "method": "ECOMMERCE",
+        "cardNumberSuffix": "4821"
+      },
+      "settles": {
+        "at": "2026-10-07T04:10:00+11:00",
+        "amount": 1830
+      },
+      "vanishesAt": null
+    },
+    {
+      "id": "2c65b0e3-35db-46cc-8a73-ce45dd8629a7",
+      "createdAt": "2026-10-06T16:45:00+11:00",
+      "rawText": null,
+      "description": "Isla McKenna",
+      "message": "Order 1063 Xbox 360 S",
+      "transactionType": null,
+      "amount": 12000,
+      "foreignAmount": null,
+      "card": null,
+      "settles": {
+        "at": "2026-10-06T16:45:00+11:00",
+        "amount": 12000
+      },
+      "vanishesAt": null
+    },
+    {
+      "id": "947077ec-3b85-4329-8da5-40220be28038",
+      "createdAt": "2026-10-07T00:40:00+11:00",
+      "rawText": "TRADELOOP PAYOUT TL-89240",
+      "description": "Tradeloop",
+      "message": null,
+      "transactionType": null,
+      "amount": 95640,
+      "foreignAmount": null,
+      "card": null,
+      "settles": {
+        "at": "2026-10-07T00:40:00+11:00",
+        "amount": 95640
+      },
+      "vanishesAt": null
+    },
+    {
+      "id": "8da36dfd-2211-47da-b07e-7a885f917378",
+      "createdAt": "2026-10-07T11:30:00+11:00",
+      "rawText": "GRIDLINE ADS SYDNEY",
+      "description": "Gridline Ads",
+      "message": null,
+      "transactionType": "Purchase",
+      "amount": -6000,
+      "foreignAmount": null,
+      "card": {
+        "method": "CARD_ON_FILE",
+        "cardNumberSuffix": "4821"
+      },
+      "settles": {
+        "at": "2026-10-09T04:00:00+11:00",
+        "amount": -6000
+      },
+      "vanishesAt": null
+    },
+    {
+      "id": "e4a425e5-7589-49bc-9884-48e550c3b75c",
+      "createdAt": "2026-10-07T15:00:00+11:00",
+      "rawText": null,
+      "description": "Priya Raman",
+      "message": "3DS XL bulk lot (6)",
+      "transactionType": null,
+      "amount": -33000,
+      "foreignAmount": null,
+      "card": null,
+      "settles": {
+        "at": "2026-10-07T15:00:00+11:00",
+        "amount": -33000
+      },
+      "vanishesAt": null
+    },
+    {
+      "id": "d3c6c05d-accf-4faf-a91c-e17d817411ee",
+      "createdAt": "2026-10-08T09:20:00+11:00",
+      "rawText": "MAINLINE HARDWARE BRUNSWICK",
+      "description": "Mainline Hardware",
+      "message": null,
+      "transactionType": "Purchase",
+      "amount": -1820,
+      "foreignAmount": null,
+      "card": {
+        "method": "CONTACTLESS",
+        "cardNumberSuffix": "4821"
+      },
+      "settles": {
+        "at": "2026-10-09T03:30:00+11:00",
+        "amount": -1820
+      },
+      "vanishesAt": null
+    },
+    {
+      "id": "37048e4b-797f-4820-9963-3655a2bdfcd6",
+      "createdAt": "2026-10-08T13:35:00+11:00",
+      "rawText": null,
+      "description": "Hamish Doyle",
+      "message": "Order 1066 Joy-Con pair",
+      "transactionType": null,
+      "amount": 8900,
+      "foreignAmount": null,
+      "card": null,
+      "settles": {
+        "at": "2026-10-08T13:35:00+11:00",
+        "amount": 8900
+      },
+      "vanishesAt": null
+    },
+    {
+      "id": "8e8a1ce6-0608-4adf-94b2-fd541d211ea3",
+      "createdAt": "2026-10-09T10:00:00+11:00",
+      "rawText": null,
+      "description": "Lucy Tran",
+      "message": "Wages wk ending 11 Oct",
+      "transactionType": null,
+      "amount": -42000,
+      "foreignAmount": null,
+      "card": null,
+      "settles": {
+        "at": "2026-10-09T10:00:00+11:00",
+        "amount": -42000
+      },
+      "vanishesAt": null
+    },
+    {
+      "id": "95946244-7c4f-4c2c-9aaf-3ce275a567cb",
+      "createdAt": "2026-10-09T12:40:00+11:00",
+      "rawText": "PIXEL POST BRUNSWICK",
+      "description": "Pixel Post",
+      "message": null,
+      "transactionType": "Purchase",
+      "amount": -7135,
+      "foreignAmount": null,
+      "card": {
+        "method": "CONTACTLESS",
+        "cardNumberSuffix": "4821"
+      },
+      "settles": {
+        "at": "2026-10-12T02:40:00+11:00",
+        "amount": -7135
+      },
+      "vanishesAt": null
+    },
+    {
+      "id": "fbf465ff-8657-4324-acc8-04a2c9d0eeb0",
+      "createdAt": "2026-10-10T11:15:00+11:00",
+      "rawText": "SQUARELINE AU SETTLEMENT",
+      "description": "Squareline",
+      "message": null,
+      "transactionType": null,
+      "amount": 102285,
+      "foreignAmount": null,
+      "card": null,
+      "settles": {
+        "at": "2026-10-10T11:15:00+11:00",
+        "amount": 102285
+      },
+      "vanishesAt": null
+    },
+    {
+      "id": "ca3ff17f-8454-4f09-810d-1c91304ef14c",
+      "createdAt": "2026-10-10T14:05:00+11:00",
+      "rawText": "BAYSIDE PACKAGING CO CHELTENHAM",
+      "description": "Bayside Packaging",
+      "message": null,
+      "transactionType": "Purchase",
+      "amount": -13240,
+      "foreignAmount": null,
+      "card": {
+        "method": "ECOMMERCE",
+        "cardNumberSuffix": "4821"
+      },
+      "settles": {
+        "at": "2026-10-13T03:15:00+11:00",
+        "amount": -13240
+      },
+      "vanishesAt": null
+    },
+    {
+      "id": "04c1d56b-fc60-4f22-bf37-415c4c2842a1",
+      "createdAt": "2026-10-12T09:05:00+11:00",
+      "rawText": "COASTLINE COFFEE BRUNSWICK",
+      "description": "Coastline Coffee",
+      "message": null,
+      "transactionType": "Purchase",
+      "amount": -480,
+      "foreignAmount": null,
+      "card": {
+        "method": "CONTACTLESS",
+        "cardNumberSuffix": "4821"
+      },
+      "settles": {
+        "at": "2026-10-13T03:05:00+11:00",
+        "amount": -480
+      },
+      "vanishesAt": null
+    },
+    {
+      "id": "64161935-bcb3-466d-bef6-9e358741c67e",
+      "createdAt": "2026-10-12T10:30:00+11:00",
+      "rawText": null,
+      "description": "Grace Liang",
+      "message": "Order 1071 Dreamcast",
+      "transactionType": null,
+      "amount": 24000,
+      "foreignAmount": null,
+      "card": null,
+      "settles": {
+        "at": "2026-10-12T10:30:00+11:00",
+        "amount": 24000
+      },
+      "vanishesAt": null
+    },
+    {
+      "id": "93143043-9f6c-4a16-836c-ef60fb2c028e",
+      "createdAt": "2026-10-13T11:45:00+11:00",
+      "rawText": "FUEL STOP 214 BRUNSWICK",
+      "description": "Fuel Stop",
+      "message": null,
+      "transactionType": "Purchase",
+      "amount": -10000,
+      "foreignAmount": null,
+      "card": {
+        "method": "CARD_PIN",
+        "cardNumberSuffix": "4821"
+      },
+      "settles": {
+        "at": "2026-10-14T03:30:00+11:00",
+        "amount": -7190
+      },
+      "vanishesAt": null
+    },
+    {
+      "id": "c7229aa1-a81f-4713-bf5b-539819860de1",
+      "createdAt": "2026-10-13T15:20:00+11:00",
+      "rawText": null,
+      "description": "Tomas Reyes",
+      "message": "PS Vita + memory card",
+      "transactionType": null,
+      "amount": -14000,
+      "foreignAmount": null,
+      "card": null,
+      "settles": {
+        "at": "2026-10-13T15:20:00+11:00",
+        "amount": -14000
+      },
+      "vanishesAt": null
+    },
+    {
+      "id": "96efaaa9-d653-4f34-b59d-de9cedb07f5c",
+      "createdAt": "2026-10-14T10:10:00+11:00",
+      "rawText": "TRADELOOP PAYOUT TL-89611",
+      "description": "Tradeloop",
+      "message": null,
+      "transactionType": null,
+      "amount": 70255,
+      "foreignAmount": null,
+      "card": null,
+      "settles": {
+        "at": "2026-10-14T10:10:00+11:00",
+        "amount": 70255
+      },
+      "vanishesAt": null
+    },
+    {
+      "id": "a62640b7-cabf-4ee0-aeb5-da777c348233",
+      "createdAt": "2026-10-14T16:50:00+11:00",
+      "rawText": "SQ *CARTRIDGE CLINIC FITZROY",
+      "description": "Cartridge Clinic",
+      "message": null,
+      "transactionType": "Purchase",
+      "amount": -5500,
+      "foreignAmount": null,
+      "card": {
+        "method": "CONTACTLESS",
+        "cardNumberSuffix": "4821"
+      },
+      "settles": {
+        "at": "2026-10-16T03:40:00+11:00",
+        "amount": -5500
+      },
+      "vanishesAt": null
+    },
+    {
+      "id": "17d1b595-939b-4d5a-8f76-b0d1ac32847c",
+      "createdAt": "2026-10-15T09:30:00+11:00",
+      "rawText": "RETROPARTSDIRECT.COM SHENZHEN CN",
+      "description": "Retro Parts Direct",
+      "message": null,
+      "transactionType": "Purchase",
+      "amount": -12070,
+      "foreignAmount": {
+        "currencyCode": "USD",
+        "value": "-79.10",
+        "valueInBaseUnits": -7910
+      },
+      "card": {
+        "method": "ECOMMERCE",
+        "cardNumberSuffix": "4821"
+      },
+      "settles": {
+        "at": "2026-10-17T04:10:00+11:00",
+        "amount": -12070
+      },
+      "vanishesAt": null
+    },
+    {
+      "id": "490fbd4b-524f-47ab-98ea-0758c860fff5",
+      "createdAt": "2026-10-16T10:00:00+11:00",
+      "rawText": null,
+      "description": "Lucy Tran",
+      "message": "Wages wk ending 18 Oct",
+      "transactionType": null,
+      "amount": -42000,
+      "foreignAmount": null,
+      "card": null,
+      "settles": {
+        "at": "2026-10-16T10:00:00+11:00",
+        "amount": -42000
+      },
+      "vanishesAt": null
+    }
+  ]
+}

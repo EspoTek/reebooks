@@ -1,0 +1,6 @@
+{
+  "name": "@reebooks/virtual-bank",
+  "private": true,
+  "description": "A pretend bank that serves Up's API from a script of transactions, for tests and demos.",
+  "type": "module"
+}

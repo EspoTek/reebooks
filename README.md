@@ -30,7 +30,7 @@ connect to it, so sorting done on one machine shows on every other one. All amou
 | `web/` | The web app (reemail's "Ink" design). Plain HTML, CSS and JS served by the server. |
 | `virtual-bank/` | A pretend bank that serves Up's API from a script of transactions, for tests and demos. |
 | `desktop/` | Electron apps for macOS, Windows and Linux. See [`desktop/README.md`](desktop/README.md). |
-| `deploy/` | Deploys the server to a Linux box over SSH, behind its Cloudflare tunnel. |
+| `deploy/` | Deploys the server to a Linux box over SSH, reached over its tailnet. |
 | `packaging/update-server/`, `tools/` | The desktop apps' update server and the one-off setup for it and for macOS signing. See [`desktop/README.md`](desktop/README.md). |
 
 ## Run the server locally
@@ -72,8 +72,8 @@ files attached to transactions) and `/etc/reebooks/env` (the key to the stored b
 off the box; that script is the box's, set up by hand, and the deploy checks it includes all
 three. A failed copy starts the box's own failure notice (`REEBOOKS_FAILURE_UNIT`).
 
-It is reached through the box's Cloudflare tunnel, set up once by hand: an ingress rule in
-`/etc/cloudflared/config.yml` (`hostname:` the host in `REEBOOKS_PUBLIC_URL`, `service:
-http://127.0.0.1:8788`, above the catch-all) and a proxied CNAME for that host pointing at the
-tunnel (`<tunnel id>.cfargotunnel.com`). The deploy checks both. `REEBOOKS_PUBLIC_URL` is also
-written to the server's own config: the server only accepts sign-ins from that address.
+It is reached over Tailscale only, by the machines on the box's tailnet. That is set up once by
+hand on the box: `tailscale serve --bg --https=443 http://127.0.0.1:8788`, or another port in
+place of 443, which then goes in `REEBOOKS_PUBLIC_URL` too (`https://<box>.example.ts.net:<port>`).
+The deploy checks it, so run it from a machine on the tailnet. `REEBOOKS_PUBLIC_URL` is also written
+to the server's own config: the server only accepts sign-ins from that address.

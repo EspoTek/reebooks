@@ -90,8 +90,8 @@ Decisions from the owner's interview (2026-12-10):
   history. The owner's own sorting starts the day after it ends.
 - **Bank feed:** the owner is thinking of moving to Up. The feed client speaks Up's public API,
   and a virtual bank in this repo speaks the same API for testing. No real feed is connected.
-- **Deploys happen only when the owner asks.** It runs on the owner's own box behind a
-  Cloudflare tunnel, deployed with `deploy/deploy.sh` exactly as reemail is (first deployed
+- **Deploys happen only when the owner asks.** It runs on the owner's own box and is
+  reached over Tailscale only, deployed with `deploy/deploy.sh` exactly as reemail is (first deployed
   2026-12-11). Where that is lives in `~/.config/reebooks/site.env`, never in the repo.
 
 # Layout
